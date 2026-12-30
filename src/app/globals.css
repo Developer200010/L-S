@@ -1,0 +1,281 @@
+@import "tailwindcss";
+
+@theme {
+  --color-crimson: #8f1528;
+  --color-crimson-deep: #6d0e1d;
+  --color-sand: #f1e6d6;
+  --color-tan: #d9bf9c;
+  --color-ink: #2b2a2c;
+  --color-slate: #5b5a5e;
+  --color-line: #d8d3cc;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-display: var(--font-besley), Georgia, serif;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 6rem;
+  }
+  body {
+    @apply bg-white text-ink font-sans text-[17px] leading-relaxed antialiased;
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-semibold;
+    line-height: 1.12;
+    text-wrap: balance;
+  }
+  h1 {
+    @apply text-[clamp(1.5rem,8vw,2.25rem)] sm:text-5xl lg:text-[3.5rem];
+  }
+  /* On phones the size follows the screen width, so long headings break into fewer, even lines. */
+  h2 {
+    @apply text-[clamp(1.375rem,6.4vw,1.875rem)] sm:text-4xl;
+  }
+  /* Avoids a single word alone on the last line. */
+  p {
+    text-wrap: pretty;
+  }
+  h3 {
+    @apply text-xl;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-tan);
+    outline-offset: 3px;
+  }
+  button,
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .wrap {
+    width: min(100% - 2.5rem, 76rem);
+    margin-inline: auto;
+  }
+  .band {
+    @apply py-16 lg:py-24;
+  }
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-md border-2 border-transparent bg-crimson px-6 py-3 text-center font-semibold text-white transition duration-200 hover:bg-crimson-deep active:translate-y-px disabled:opacity-60;
+  }
+  .btn-light {
+    @apply bg-white text-crimson hover:bg-sand;
+  }
+  .btn-line {
+    @apply border-current bg-transparent text-inherit hover:bg-black/10;
+  }
+  .link {
+    @apply font-semibold text-crimson underline decoration-2 underline-offset-4 transition hover:text-crimson-deep;
+  }
+  .label {
+    @apply mb-1.5 block text-base font-semibold;
+  }
+  .input {
+    @apply block min-h-12 w-full rounded-md border border-slate/60 bg-white px-3.5 py-2.5 text-base text-ink transition focus:border-crimson;
+  }
+  .choice {
+    @apply flex cursor-pointer items-start gap-3 rounded-md border border-line bg-white p-4 transition hover:border-crimson has-checked:border-crimson has-checked:bg-sand;
+  }
+  .choice input {
+    @apply mt-1 size-5 shrink-0 accent-crimson;
+  }
+  /* Without motion the strip can be scrolled by hand instead. */
+  .photo-strip {
+    overflow-x: auto;
+  }
+  /* A raised crimson tile: lit from the top left, with a solid edge below. */
+  .tile-3d {
+    background: linear-gradient(145deg, #b3243c, var(--color-crimson) 55%, var(--color-crimson-deep));
+    box-shadow:
+      inset 0 2px 1px rgb(255 255 255 / 0.35),
+      inset 0 -2px 3px rgb(0 0 0 / 0.2),
+      0 var(--tile-edge, 4px) 0 #4f0914,
+      0 calc(var(--tile-edge, 4px) * 2.5) calc(var(--tile-edge, 4px) * 3.5) -5px rgb(43 42 44 / 0.4);
+  }
+  .panel {
+    @apply rounded-md border border-line bg-white p-5 sm:p-6;
+  }
+  .table-wrap {
+    @apply overflow-x-auto rounded-md border border-line bg-white;
+  }
+  .table-wrap table {
+    @apply w-full text-left text-base;
+  }
+  .table-wrap th {
+    @apply bg-sand px-4 py-3 font-semibold whitespace-nowrap;
+  }
+  .table-wrap td {
+    @apply border-t border-line px-4 py-3 align-middle whitespace-nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Page openings: the text rises in order while the photo settles. */
+  .hero-copy > * {
+    animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .hero-copy > :nth-child(2) {
+    animation-delay: 0.12s;
+  }
+  .hero-copy > :nth-child(n + 3) {
+    animation-delay: 0.24s;
+  }
+  .hero-words > h1 {
+    animation: none;
+  }
+  /* Each heading line hides its words until they slide up into view. */
+  .hero-line {
+    clip-path: inset(-0.1em -1em -0.2em);
+  }
+  .hero-line > span {
+    animation: word-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .hero-words > :nth-child(2) {
+    animation-delay: 0.65s;
+  }
+  .hero-words > :nth-child(n + 3) {
+    animation-delay: 0.8s;
+  }
+  .hero-photo img {
+    animation: settle 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  /* Things that appear after a click: menu, times, confirmation, answers. */
+  .pop,
+  details[open] > :not(summary) {
+    animation: rise 0.35s ease-out both;
+  }
+
+  /* The phone menu slides in from the left, and back out when it closes. */
+  .menu-panel {
+    transform: translateX(-100%);
+    transition:
+      transform 0.45s cubic-bezier(0.32, 0.72, 0, 1),
+      display 0.45s allow-discrete,
+      overlay 0.45s allow-discrete;
+  }
+  .menu-panel[open] {
+    transform: none;
+  }
+  @starting-style {
+    .menu-panel[open] {
+      transform: translateX(-100%);
+    }
+  }
+  /* Its links follow one after another. */
+  .menu-panel[open] .menu-item {
+    animation: menu-item 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(0.15s + var(--i) * 0.05s);
+  }
+  .side-panel[open] {
+    animation: slide-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .photo-strip {
+    overflow: hidden;
+    /* Sideways swipes drag the strip; up and down still scrolls the page. */
+    touch-action: pan-y;
+  }
+  /* Every card runs the same lap; the delay starts each one at its own place in line. */
+  .photo-strip-card {
+    animation: glide 80s linear infinite;
+    animation-delay: calc(-80s * (var(--count) - 1 - var(--i)) / var(--count));
+  }
+
+  /* Dashboard bars grow up from the baseline. */
+  .chart-bar {
+    transform-origin: bottom;
+    animation: grow 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .btn:hover {
+    transform: translateY(-2px);
+  }
+  .btn:active {
+    transform: none;
+  }
+
+  /* Set by ScrollReveal as each item is reached. */
+  @media screen {
+    [data-reveal="wait"] {
+      opacity: 0;
+    }
+  }
+  [data-reveal="in"] {
+    animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  [data-photo][data-reveal="in"] {
+    animation-name: fade;
+  }
+  [data-reveal="in"] [data-photo] img,
+  [data-photo][data-reveal="in"] img {
+    animation: settle 1.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: inherit;
+  }
+}
+
+@keyframes word-up {
+  from {
+    transform: translateY(130%) rotate(4deg);
+  }
+}
+
+@keyframes menu-item {
+  from {
+    opacity: 0;
+    transform: translateX(-2.5rem);
+  }
+}
+
+@keyframes glide {
+  from {
+    transform: translateX(calc((var(--count) - 1 - var(--i)) * var(--step)));
+  }
+  to {
+    transform: translateX(calc((-1 - var(--i)) * var(--step)));
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(2.25rem);
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
