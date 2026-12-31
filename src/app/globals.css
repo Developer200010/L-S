@@ -217,6 +217,85 @@
   }
 }
 
+/* "How it works". --lap counts from icon 0 to icon 3; each line, arrow and icon works out its own state from it.
+   The starting values show the finished timeline, which is what people who reduce motion see. */
+@property --lap {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 3;
+}
+@property --lap-fade {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+.step {
+  /* How far the arrow has come along the line after this icon, 0 to 1. */
+  --along: clamp(0, var(--lap) - var(--i), 1);
+  --lit: calc(clamp(0, (var(--lap) - var(--i) + 0.15) * 7, 1) * var(--lap-fade));
+}
+.step-icon {
+  color: color-mix(in srgb, var(--color-tan) calc(var(--lit) * 100%), rgb(255 255 255 / 0.45));
+  transform: scale(calc(1 + var(--lit) * 0.12));
+  transition: scale 0.3s;
+}
+.step:hover .step-icon {
+  color: white;
+  scale: 1.15;
+}
+.step-line {
+  opacity: var(--lap-fade);
+  transform: scaleY(var(--along));
+}
+.step-arrow {
+  /* Hidden at both ends, so it shows only on the way between two icons. */
+  opacity: clamp(0, min(var(--along), 1 - var(--along)) * 10, 1);
+  transform: translateY(calc(var(--along) * 100%));
+}
+@media (min-width: 64rem) {
+  .step-line {
+    transform: scaleX(var(--along));
+  }
+  .step-arrow {
+    transform: translateX(calc(var(--along) * 100%));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .steps {
+    animation: step-lap 9s ease-in-out infinite;
+  }
+}
+
+/* Pauses briefly at each icon, holds at the last one, then fades to start again. */
+@keyframes step-lap {
+  0% {
+    --lap: -0.2;
+  }
+  5%,
+  10% {
+    --lap: 0;
+  }
+  28%,
+  33% {
+    --lap: 1;
+  }
+  51%,
+  56% {
+    --lap: 2;
+  }
+  74%,
+  100% {
+    --lap: 3;
+  }
+  0%,
+  90% {
+    --lap-fade: 1;
+  }
+  100% {
+    --lap-fade: 0;
+  }
+}
+
 @keyframes grow {
   from {
     transform: scaleY(0);

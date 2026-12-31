@@ -209,24 +209,24 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="bg-crimson text-white">
-        <div className="flex items-center justify-between gap-4 px-4 py-11 sm:px-8 sm:py-14 lg:px-10 lg:py-20">
-          <h2 className="font-normal max-sm:text-[1.75rem] sm:text-5xl lg:text-7xl">How it works</h2>
-          <Link href="/book" className="btn btn-light shrink-0">
+      <section className="bg-crimson py-14 text-white sm:py-20 lg:py-28">
+        <h2 className="mb-12 px-5 text-center font-sans font-medium tracking-tight max-sm:text-[1.75rem] sm:text-5xl lg:mb-20 lg:text-7xl">
+          How it works
+        </h2>
+        <Steps />
+        <div className="mt-12 px-5 text-center lg:mt-20">
+          <Link href="/book" className="btn btn-light">
             <Icon name="calendarCheck" />
-            <span>
-              Book<span className="max-sm:sr-only"> an appointment</span>
-            </span>
+            Book an appointment
           </Link>
         </div>
-        <Steps />
       </section>
 
       <section className="overflow-hidden bg-sand py-14 sm:py-20 lg:py-28">
-        {/* Like a magazine spread: a headline sized to span the page, a column of text as tall as the painting with a drop cap, and the painting running off the right edge. */}
-        <h2 className="px-5 text-[9.4vw] leading-[1.02] font-normal tracking-tight sm:px-8 lg:px-10 lg:text-[4.9vw] lg:whitespace-nowrap">
-          <span className="max-lg:block">A father&apos;s practice,</span>{" "}
-          <span className="text-crimson max-lg:block">carried on by his son</span>
+        {/* Like a magazine spread: a centred headline, a column of text as tall as the painting with a drop cap, and the painting running off the right edge. */}
+        <h2 className="px-5 text-center lg:text-5xl">
+          <span className="max-sm:block">What a father built,</span>{" "}
+          <span className="text-crimson max-sm:block">his son carries on</span>
         </h2>
         <div className="mt-9 grid gap-9 sm:mt-12 lg:mt-16 lg:grid-cols-[1fr_1.8fr] lg:gap-14 lg:pl-10">
           <Photo
