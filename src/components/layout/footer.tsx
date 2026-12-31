@@ -1,10 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { groupHours } from "@/components/site/hours";
-import { Icon, LINK_ICONS } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
-import { bodoni } from "@/lib/fonts";
-import { NAV, telHref } from "@/lib/site";
+import { cormorant, oswald } from "@/lib/fonts";
+import { NAV, SITE_NAME, telHref } from "@/lib/site";
 import type { SiteContent } from "@/server/services/default-content";
 
 const CLIENT_LINKS = [
@@ -13,109 +12,91 @@ const CLIENT_LINKS = [
   { href: "/cover-letter", label: "Informational letter" },
 ];
 
-const LINK_GROUPS = [
-  { title: "Explore", links: NAV },
-  { title: "For clients", links: CLIENT_LINKS },
-];
-
+/** Everything on a center line in a classic serif, with links in tall capitals and the company name across the whole width. */
 export function Footer({ content }: { content: SiteContent }) {
   return (
-    <footer className="relative isolate overflow-hidden bg-ink text-white">
-      {/* The company name, large behind everything. Decoration only. */}
+    <footer className="overflow-hidden bg-crimson-deep text-center text-white">
+      <div className={`${cormorant.className} flex flex-col items-center px-5 pt-14 pb-12 sm:px-8 lg:px-[4vw] lg:pt-12 lg:pb-10`}>
+        <Link href="/" aria-label={`${SITE_NAME} home`} className="inline-block">
+          <Logo light initials />
+        </Link>
+        <a
+          href={telHref(content.phone)}
+          className="mt-6 text-[13vw] leading-none font-medium whitespace-nowrap text-tan transition-colors hover:text-white sm:text-7xl lg:text-[5vw]"
+        >
+          {content.phone}
+        </a>
+        <address className="mt-4 space-y-1 text-2xl not-italic">
+          <p className="text-balance">{content.address}</p>
+          {content.contactEmail && (
+            <a href={`mailto:${content.contactEmail}`} className="block wrap-anywhere underline underline-offset-4 hover:text-tan">
+              {content.contactEmail}
+            </a>
+          )}
+        </address>
+
+        <nav aria-label="Explore" className="mt-8 w-full border-y border-tan/50 py-4">
+          <ul className={`${oswald.className} flex flex-wrap justify-center gap-x-7 gap-y-2 text-xl tracking-wide uppercase lg:gap-x-[3.2vw] lg:text-2xl`}>
+            {NAV.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="inline-block py-1 transition-colors hover:text-tan">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <h2 className="sr-only">Office hours</h2>
+        <dl className="mt-7 flex flex-wrap justify-center gap-x-12 gap-y-4 text-xl lg:text-2xl">
+          {groupHours(content.hours).map((group) => (
+            <div key={group.label}>
+              <dt className="font-semibold text-tan">{group.label}</dt>
+              <dd>{group.text}</dd>
+            </div>
+          ))}
+        </dl>
+        <nav aria-label="For clients" className="mt-7">
+          <ul className="flex flex-wrap justify-center gap-x-8 gap-y-2 text-xl">
+            {CLIENT_LINKS.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="inline-block py-1 underline decoration-tan underline-offset-4 hover:text-tan">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+
+      {/* Decoration: the name is already in the logo link and the copyright line. */}
       <p
         aria-hidden="true"
-        className={`${bodoni.className} pointer-events-none absolute inset-x-0 top-1/2 -z-10 -translate-y-1/2 bg-linear-to-b from-tan/30 to-tan/10 bg-clip-text text-center text-[21vw] leading-[1.1] font-medium tracking-tight text-transparent select-none lg:text-[11vw] lg:whitespace-nowrap`}
+        className={`${oswald.className} border-t border-tan/50 py-[1vw] text-[12vw] leading-[1.15] font-bold whitespace-nowrap text-tan uppercase lg:text-[8vw]`}
       >
-        Lamon &amp; Son, Inc.
+        Lamon &amp; Son
       </p>
 
-      <div className="wrap flex flex-wrap items-center justify-between gap-6 border-b border-white/20 py-8">
-        <Link href="/" aria-label="Lamon & Son, Inc. home">
-          <Logo light />
-        </Link>
-        <Link href="/book" className="btn">
-          <Icon name="calendarCheck" />
-          Book an appointment
-        </Link>
-      </div>
-
-      <div className="reveal-group wrap grid grid-cols-2 gap-x-8 gap-y-10 py-12 lg:grid-cols-[1.2fr_1.3fr_0.8fr_1fr] lg:gap-x-12 lg:py-16">
-        <div className="col-span-2 sm:col-span-1">
-          <h2 className="text-xl">Visit us</h2>
-          <address className="mt-4 space-y-3 not-italic">
-            <p className="flex gap-3">
-              <Icon name="pin" className="mt-1 size-5 text-tan" />
-              <span className="max-w-[24ch]">{content.address}</span>
-            </p>
-            <p className="flex items-center gap-3">
-              <Icon name="phone" className="size-5 text-tan" />
-              <a href={telHref(content.phone)} className="font-semibold underline underline-offset-4">
-                {content.phone}
-              </a>
-            </p>
-            {content.contactEmail && (
-              <p className="flex items-center gap-3">
-                <Icon name="mail" className="size-5 text-tan" />
-                <a href={`mailto:${content.contactEmail}`} className="min-w-0 break-words underline underline-offset-4">
-                  {content.contactEmail}
-                </a>
-              </p>
-            )}
-          </address>
+      <div className="flex flex-col flex-wrap items-center justify-center gap-x-8 gap-y-4 border-t border-tan/50 px-5 py-6 text-base sm:px-8 md:flex-row md:justify-between lg:px-[4vw]">
+        <div className="flex flex-wrap justify-center gap-x-5 gap-y-1">
+          <p>© {new Date().getFullYear()} Lamon &amp; Son, Inc.</p>
+          <Link href="/privacy" className="underline-offset-4 hover:underline">
+            Privacy
+          </Link>
+          <Link href="/terms" className="underline-offset-4 hover:underline">
+            Terms
+          </Link>
         </div>
-        <div className="col-span-2 sm:col-span-1">
-          <h2 className="text-xl">Office hours</h2>
-          <dl className="mt-4 space-y-3">
-            {groupHours(content.hours).map((group) => (
-              <div key={group.label}>
-                <dt className="flex items-center gap-3 font-semibold">
-                  <Icon name="clock" className="size-5 text-tan" />
-                  {group.label}
-                </dt>
-                <dd className="pl-8 text-white/80">{group.text}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        {LINK_GROUPS.map(({ title, links }) => (
-          <nav key={title} aria-label={title}>
-            <h2 className="text-xl">{title}</h2>
-            <ul className="mt-4 space-y-2.5">
-              {links.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className="flex gap-3 underline-offset-4 hover:underline">
-                    <Icon name={LINK_ICONS[link.href] ?? "file"} className="mt-1 size-5 text-tan" />
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ))}
-      </div>
-
-      <div className="border-t border-white/20">
-        <div className="wrap flex flex-col items-center justify-between gap-4 py-5 text-base md:flex-row">
-          <div className="flex flex-wrap justify-center gap-x-5 gap-y-1">
-            <p>© {new Date().getFullYear()} Lamon &amp; Son, Inc.</p>
-            <Link href="/privacy" className="underline-offset-4 hover:underline">
-              Privacy
-            </Link>
-            <Link href="/terms" className="underline-offset-4 hover:underline">
-              Terms
-            </Link>
-          </div>
-          <div className="flex items-center gap-3">
-            <p>
-              Made with <span aria-label="love">❤️</span> by{" "}
-              <a href="https://digitalheroesco.com/" className="font-semibold hover:underline">
-                Digital Heroes
-              </a>
-            </p>
-            <a href="https://digitalheroesco.com/" aria-label="Digital Heroes website">
-              <Image src="/brand/digital-heroes-dark.webp" alt="Digital Heroes" width={96} height={36} />
+        <div className="flex items-center gap-3">
+          <p>
+            Made with <span aria-label="love">❤️</span> by{" "}
+            <a href="https://digitalheroesco.com/" className="font-semibold hover:underline">
+              Digital Heroes
             </a>
-          </div>
+          </p>
+          <a href="https://digitalheroesco.com/" aria-label="Digital Heroes website">
+            <Image src="/brand/digital-heroes-dark.webp" alt="Digital Heroes" width={96} height={36} />
+          </a>
         </div>
       </div>
     </footer>

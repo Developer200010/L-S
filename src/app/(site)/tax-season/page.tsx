@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormsList } from "@/components/site/forms-list";
-import { PageHero } from "@/components/site/page-hero";
+import { EditorialHero } from "@/components/site/editorial-hero";
+import { PhotoSection } from "@/components/site/photo-section";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { IconTile, TileLabel } from "@/components/ui/icon-tile";
-import { PhoneText } from "@/components/ui/phone-text";
-import { Photo } from "@/components/ui/photo";
 import { getContent, photo } from "@/server/services/content";
 
 export const metadata: Metadata = {
@@ -26,12 +24,21 @@ export default async function TaxSeasonPage() {
   const content = await getContent();
   return (
     <>
-      <PageHero
-        title={["Get ready for the", "2026 tax season"]}
-        intro="Your 2026 return and any tax you owe are due April 15, 2027. Book early and give yourself time to find that one missing form."
-        image={photo(content, "family")}
+      <EditorialHero
+        shade={false}
+        darkText
+        high
+        tall
+        ruled
+        oneLine
+        title={["Simple, early filing", "for the tax season"]}
+        fill={[["Simple,", "early filing"], ["for the tax", "season"]]}
+        spread
+        intro="Your 2026 return and any tax you owe are due April 15, 2027. Book early to avoid the last-minute rush."
+        image={photo(content, "tax-season-hero")}
+        position="70% 30%"
       >
-        <Link href="/book?service=tax-preparation" className="btn btn-light">
+        <Link href="/book?service=tax-preparation" className="btn">
           <Icon name="calendarCheck" />
           Book tax preparation
         </Link>
@@ -39,70 +46,74 @@ export default async function TaxSeasonPage() {
           <Icon name="checklist" />
           See what to bring
         </Link>
-      </PageHero>
-      <section className="band">
-        <div className="wrap">
-          <h2 className="max-md:text-center">What changed this year</h2>
-          <dl className="reveal-group mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-2">
-            {CHANGES.map(([figure, text, icon]) => (
-              <div key={figure} className="max-md:text-center">
-                <dt className="flex items-center gap-4 max-md:justify-center font-display text-4xl font-semibold text-crimson">
-                  <IconTile icon={icon} size="medium" />
-                  {figure}
-                </dt>
-                <dd className="mt-4 max-w-[50ch] max-md:mx-auto">{text}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-8 max-md:text-center">
-            <Link href="/cover-letter" className="link">
-              Read the full letter for this season
-            </Link>
-          </p>
-        </div>
-      </section>
-      <section className="bg-ink text-white lg:grid lg:grid-cols-2">
-        <div className="reveal mx-auto w-[min(100%-2.5rem,38rem)] py-14 lg:mr-0 lg:ml-auto lg:py-20 lg:pr-14">
-          <h2 className="max-md:text-center">
-            <PhoneText short="Before you come in">Do this before you come in</PhoneText>
-          </h2>
-          <ol className="mt-6 space-y-5 text-lg">
-            <li className="flex gap-4">
-              <Icon name="search" className="mt-1 size-6 text-tan" />
-              <span>
+      </EditorialHero>
+      <PhotoSection
+        lined
+        tone="crimson"
+        image={photo(content, "tax-changes")}
+        position="50% 15%"
+        title="What changed this year"
+      >
+        <dl className="reveal-group grid gap-x-10 sm:grid-cols-2 lg:grid-cols-4">
+          {CHANGES.map(([figure, text, icon]) => (
+            <div key={figure} className="border-t border-current/30 py-4">
+              <dt className="flex items-center gap-3 font-display text-3xl font-semibold text-tan lg:text-[2.6vw]">
+                <Icon name={icon} className="size-[0.8em] shrink-0" />
+                {figure}
+              </dt>
+              <dd className="mt-2">{text}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-4">
+          <Link href="/cover-letter" className="font-semibold underline decoration-2 underline-offset-4 hover:text-tan">
+            Read the full letter for this season
+          </Link>
+        </p>
+      </PhotoSection>
+      <PhotoSection
+        tone="ink"
+        image={photo(content, "tax-deadline")}
+        position="50% 20%"
+        icon="calendarCheck"
+        title="Do this before you come in"
+        short="Before you come in"
+      >
+        <ol className="reveal-group grid gap-x-10 lg:grid-cols-3">
+          <li className="flex gap-4 border-t border-current/30 py-4">
+            <Icon name="search" className="mt-1 size-6 shrink-0 text-tan" />
+            <span>
               Log in to your IRS account through ID.me, or call the Treasury Offset Program at{" "}
-              <a className="font-semibold underline underline-offset-4" href="tel:+18003043107">
+              <a className="font-semibold whitespace-nowrap underline underline-offset-4" href="tel:+18003043107">
                 1 (800) 304-3107
               </a>
               , to check for debts that could reduce your refund.
-              </span>
-            </li>
-            <li className="flex gap-4">
-              <Icon name="upload" className="mt-1 size-6 text-tan" />
-              Gather your forms and send them through our Upload documents page.
-            </li>
-            <li className="flex gap-4">
-              <Icon name="card" className="mt-1 size-6 text-tan" />
-              Pay the ${content.processingFee} processing fee so we can file as soon as you approve.
-            </li>
-          </ol>
-        </div>
-        <Photo {...photo(content, "tax-deadline")} className="h-72 sm:h-96 lg:h-auto" />
-      </section>
-      <section className="band bg-sand">
-        <div className="wrap">
-          <h2 className="mb-8 max-md:text-center">
-            <TileLabel icon="checklist" short="Most needed forms">Most people need these</TileLabel>
-          </h2>
-          <FormsList list={content.formsList} limit={6} />
-          <div className="mt-8 flex flex-wrap gap-3 max-md:justify-center">
-            <Link href="/necessary-forms" className="btn">
-              <Icon name="checklist" />
-              See the full checklist
-            </Link>
-          </div>
-        </div>
-      </section>
+            </span>
+          </li>
+          <li className="flex gap-4 border-t border-current/30 py-4">
+            <Icon name="upload" className="mt-1 size-6 shrink-0 text-tan" />
+            <span>Gather your forms and send them through our Upload documents page.</span>
+          </li>
+          <li className="flex gap-4 border-t border-current/30 py-4">
+            <Icon name="card" className="mt-1 size-6 shrink-0 text-tan" />
+            <span>Pay the ${content.processingFee} processing fee so we can file as soon as you approve.</span>
+          </li>
+        </ol>
+      </PhotoSection>
+      <PhotoSection
+        tone="sand"
+        image={photo(content, "tax-checklist")}
+        position="50% 0%"
+        icon="checklist"
+        title="Most people need these"
+        short="Most needed forms"
+      >
+        <FormsList list={content.formsList} limit={6} columns="sm:grid-cols-2 lg:grid-cols-3" />
+        <Link href="/necessary-forms" className="btn mt-5">
+          <Icon name="checklist" />
+          See the full checklist
+        </Link>
+      </PhotoSection>
     </>
   );
 }

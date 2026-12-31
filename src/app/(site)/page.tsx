@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { FormsList } from "@/components/site/forms-list";
+import { EditorialHero } from "@/components/site/editorial-hero";
+import { FormTiles } from "@/components/site/forms-list";
 import { groupHours } from "@/components/site/hours";
-import { PageHero } from "@/components/site/page-hero";
 import { Steps } from "@/components/site/steps";
 import { Icon, SERVICE_ICONS, type IconName } from "@/components/ui/icon";
 import { TileLabel } from "@/components/ui/icon-tile";
-import { PhoneText } from "@/components/ui/phone-text";
 import { Photo } from "@/components/ui/photo";
 import { telHref } from "@/lib/site";
 import { getContent, photo } from "@/server/services/content";
@@ -30,6 +29,7 @@ export default async function HomePage() {
       href: "/services#tax-consultation",
       icon: SERVICE_ICONS["tax-consultation"],
       image: photo(content, "consultation"),
+      position: "50% 43%",
     },
     {
       title: "Business formation and strategy",
@@ -39,6 +39,7 @@ export default async function HomePage() {
       href: "/services#business-formation",
       icon: SERVICE_ICONS["business-formation"],
       image: photo(content, "cafe-owners"),
+      position: "50% 54%",
     },
   ];
 
@@ -55,20 +56,30 @@ export default async function HomePage() {
 
   return (
     <>
-      <PageHero
+      <EditorialHero
+        shade={false}
         title={content.heroTitle}
-        intro={content.heroText}
-        image={photo(content, "tax-preparer")}
+        oneLine
+        bottomCenter
+        tall="screen"
+        image={photo(content, "home-hero")}
+        position="68% 30%"
+        // The photo is the first frame of the video. If staff upload their own photo, it is shown instead.
+        video={
+          content.photos["home-hero"]
+            ? undefined
+            : { src: "/videos/home-hero.mp4", smallSrc: "/videos/home-hero-small.mp4" }
+        }
       >
-        <Link href="/book" className="btn btn-light">
+        <Link href="/book" className="btn">
           <Icon name="calendarCheck" />
           Book an appointment
         </Link>
-        <a href={telHref(content.phone)} className="btn btn-line">
+        <a href={telHref(content.phone)} className="btn btn-line border-white/70 hover:border-white bg-ink/70 hover:bg-ink">
           <Icon name="phone" />
           Call {content.phone}
         </a>
-      </PageHero>
+      </EditorialHero>
 
       <section aria-label="Good to know" className="bg-sand">
         {/* One row on every screen. Phones show an icon and a short name only. */}
@@ -87,82 +98,108 @@ export default async function HomePage() {
       </section>
 
       <section className="band">
-        <div className="wrap">
-          <h2 className="mx-auto max-w-2xl text-center">
-            <PhoneText short="How we can help">Help for your household, your side job and your business</PhoneText>
-          </h2>
-          <div className="mt-12 grid gap-12 lg:gap-16">
-            {services.map((service, i) => (
-              <article key={service.title} className="reveal-group group grid items-center gap-6 md:grid-cols-2 lg:gap-16">
-                <Photo
-                  {...service.image}
-                  className={`aspect-[3/2] rounded-md [&_img]:transition [&_img]:duration-500 group-hover:[&_img]:scale-103 ${i % 2 ? "md:order-2" : ""}`}
-                />
-                <div className="max-md:text-center">
-                  <h3 className="text-[1.375rem] sm:text-3xl">
+        <h2 className="wrap text-center">
+          <TileLabel icon="home" center short="How we can help">
+            Help for home, work and business
+          </TileLabel>
+        </h2>
+        {/* Full-width photos. The text sits on a white panel over a lower corner, on alternating sides, clear of the faces. */}
+        <div className="mt-12 grid gap-14 lg:gap-16">
+          {services.map((service, i) => (
+            <article key={service.title} className="reveal-group group relative lg:pb-28">
+              <Photo
+                {...service.image}
+                position={service.position}
+                sizes="(min-width: 1024px) 100vw, (min-width: 640px) 100vw, 125vw"
+                className="aspect-[3/2] sm:aspect-[2/1] lg:aspect-auto lg:h-[clamp(29rem,36vw,40rem)] [&_img]:transition [&_img]:duration-700 group-hover:[&_img]:scale-102"
+              />
+              <div className="wrap relative -mt-12 sm:-mt-16 lg:absolute lg:inset-x-0 lg:bottom-0 lg:mt-0">
+                <div
+                  className={`mx-auto max-w-xl bg-white px-5 pt-7 max-lg:text-center sm:px-10 sm:pt-9 lg:mx-0 lg:w-[29rem] lg:px-10 lg:pt-10 ${i % 2 ? "" : "lg:ml-auto"}`}
+                >
+                  <h3 className="text-[1.375rem] sm:text-3xl lg:text-[1.625rem]">
                     <TileLabel icon={service.icon} short={service.short}>
                       {service.title}
                     </TileLabel>
                   </h3>
-                  <p className="mt-4 max-w-[55ch]">{service.text}</p>
-                  <p className="mt-4 font-semibold md:flex md:gap-2.5">
-                    <Icon name="tag" className="mr-2 inline size-5 text-crimson md:mt-1 md:mr-0" />
+                  <p className="mt-4">{service.text}</p>
+                  <p className="mt-4 font-semibold lg:flex lg:gap-2.5">
+                    <Icon name="tag" className="mr-2 inline size-5 text-crimson lg:mt-1 lg:mr-0" />
                     {service.price}
                   </p>
                   <Link href={service.href} className="link mt-5 inline-block">
                     See what is included
                   </Link>
                 </div>
-              </article>
-            ))}
-          </div>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
-      <section className="bg-ink text-white lg:grid lg:grid-cols-2">
-        <Photo {...photo(content, "driver")} className="h-72 sm:h-96 lg:h-auto lg:min-h-[34rem]" />
-        <div className="reveal mx-auto w-[min(100%-2.5rem,38rem)] py-14 text-center lg:self-center lg:py-20">
-          <h2>
+      <section className="bg-ink pt-14 pb-14 text-white lg:pt-20 lg:pb-20">
+        <div className="reveal @container mx-auto w-[min(100%-2.5rem,48rem)] text-center">
+          {/* Sized from the column, less the icon, so the full heading stays on one line. */}
+          <h2 className="md:text-[length:min(2.25rem,calc((100cqi_-_3.5rem)*0.0505))] md:whitespace-nowrap">
             <TileLabel icon="store" center short="Self-employed?">
               Drive, style, build, cater or freelance?
             </TileLabel>
           </h2>
-          <p className="mx-auto mt-5 max-w-[55ch] text-lg text-balance">
-            When you are paid on a 1099, nobody sets tax aside for you. An LLC with its own EIN keeps
-            your business separate, and good planning keeps April from catching you off guard.
-          </p>
-          <Link href="/llc-ein" className="btn btn-light mt-8">
+        </div>
+        {/* Two photos across the full width, each with its half of the text over it. Keep the two texts about the same length, so the panels match. */}
+        <div className="mt-10 grid gap-2 md:grid-cols-2 lg:mt-12">
+          <div className="reveal relative">
+            <Photo
+              {...photo(content, "driver")}
+              position="85% 50%"
+              sizes="(min-width: 1024px) 50vw, (min-width: 768px) 75vw, 150vw"
+              className="aspect-square lg:aspect-[3/2]"
+            />
+            <p className="absolute inset-x-4 bottom-4 mx-auto grid min-h-32 max-w-lg place-items-center bg-white px-5 py-4 text-center text-ink text-balance lg:bottom-8 lg:px-8 lg:py-5 lg:text-lg">
+              When you are paid on a 1099, nobody sets tax aside for you, so April can catch you off guard.
+            </p>
+          </div>
+          <div className="reveal relative">
+            <Photo
+              {...photo(content, "caterers")}
+              position="60% 50%"
+              sizes="(min-width: 1024px) 50vw, (min-width: 768px) 75vw, 150vw"
+              className="aspect-square lg:aspect-[3/2]"
+            />
+            <p className="absolute inset-x-4 bottom-4 mx-auto grid min-h-32 max-w-lg place-items-center bg-white px-5 py-4 text-center text-ink text-balance lg:bottom-8 lg:px-8 lg:py-5 lg:text-lg">
+              An LLC with its own EIN keeps your business separate, and good planning keeps you ready for April.
+            </p>
+          </div>
+        </div>
+        <div className="mt-10 text-center lg:mt-12">
+          <Link href="/llc-ein" className="btn btn-light">
             <Icon name="building" />
             See how an LLC works
           </Link>
         </div>
       </section>
 
-      <section className="band bg-sand">
-        <div className="wrap">
-          <h2 className="text-center">
-            <TileLabel icon="checklist" center short="Forms to bring">
-              Bring the right forms the first time
-            </TileLabel>
-          </h2>
-          <p className="reveal mx-auto mt-5 max-w-[60ch] text-center text-balance">
-            A missing form can delay your refund, and a rejected return means paying the processing fee
-            again. Check off what applies to you.
-          </p>
+      <section className="relative isolate bg-sand py-24 [clip-path:inset(0)] lg:py-40">
+        {/* Parallax: the photo stays still behind the section, which acts as a window onto it, while the text scrolls over. */}
+        <div className="fixed inset-x-0 top-0 -z-10 h-lvh motion-reduce:absolute motion-reduce:h-full">
+          <Photo
+            {...photo(content, "forms")}
+            position="95% 100%"
+            sizes="(min-width: 1024px) 110vw, 150vw"
+            className="size-full"
+          />
+          {/* A light wash, so dark text is readable over the photo. */}
+          <div className="absolute inset-0 bg-white/75" />
         </div>
-        <div className="wrap mt-10 grid gap-10 lg:grid-cols-2 lg:gap-14">
-          {/* On desktop the photo stops just short of the left screen edge and matches the height of the list. */}
-          <div className="lg:-ml-[max(0rem,calc((100vw-76rem)/2-2rem))]">
-            <Photo {...photo(content, "forms")} className="reveal aspect-[3/2] rounded-md lg:aspect-auto lg:h-full" sizes="(min-width: 1024px) 50vw, 100vw" />
-          </div>
-          <div>
-            {/* One column on small laptops, so each form name stays on one line. */}
-            <FormsList
-              list={content.formsList}
-              limit={8}
-              columns="sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"
-            />
-            <div className="mt-8 text-center">
+        <div className="wrap">
+          <div className="mx-auto max-w-[66rem]">
+            <h2 className="mb-10 text-center lg:mb-12 lg:text-5xl">
+              <TileLabel icon="checklist" center short="Forms to bring">
+                Bring the right forms the first time
+              </TileLabel>
+            </h2>
+            <FormTiles list={content.formsList} limit={8} />
+            <div className="mt-10 text-center">
               <Link href="/necessary-forms" className="btn">
                 <Icon name="checklist" />
                 See the full checklist
@@ -172,24 +209,48 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="band">
-        <div className="wrap">
-          <h2 className="text-center">How it works</h2>
-          <Steps />
+      <section className="bg-crimson text-white">
+        <div className="flex items-center justify-between gap-4 px-4 py-11 sm:px-8 sm:py-14 lg:px-10 lg:py-20">
+          <h2 className="font-normal max-sm:text-[1.75rem] sm:text-5xl lg:text-7xl">How it works</h2>
+          <Link href="/book" className="btn btn-light shrink-0">
+            <Icon name="calendarCheck" />
+            <span>
+              Book<span className="max-sm:sr-only"> an appointment</span>
+            </span>
+          </Link>
         </div>
+        <Steps />
       </section>
 
-      <section className="band bg-sand">
-        <h2 className="wrap text-center">
-          <TileLabel icon="people" center short="From father to son">
-            A father&apos;s practice, carried on by his son
-          </TileLabel>
+      <section className="overflow-hidden bg-sand py-14 sm:py-20 lg:py-28">
+        {/* Like a magazine spread: a headline sized to span the page, a column of text as tall as the painting with a drop cap, and the painting running off the right edge. */}
+        <h2 className="px-5 text-[9.4vw] leading-[1.02] font-normal tracking-tight sm:px-8 lg:px-10 lg:text-[4.9vw] lg:whitespace-nowrap">
+          <span className="max-lg:block">A father&apos;s practice,</span>{" "}
+          <span className="text-crimson max-lg:block">carried on by his son</span>
         </h2>
-        <div className="wrap mt-10 grid items-center gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
-          <Photo {...photo(content, "painting-father-son")} className="aspect-[16/9] rounded-md" />
-          <div className="reveal max-md:text-center">
-            <p className="whitespace-pre-line">{content.aboutStory.split(/\n\s*\n/).slice(0, 2).join("\n\n")}</p>
-            <Link href="/about" className="link mt-6 inline-block">
+        <div className="mt-9 grid gap-9 sm:mt-12 lg:mt-16 lg:grid-cols-[1fr_1.8fr] lg:gap-14 lg:pl-10">
+          <Photo
+            {...photo(content, "painting-father-son")}
+            sizes="(min-width: 1024px) 66vw, 100vw"
+            className="aspect-[16/9] lg:order-2 lg:aspect-auto lg:h-full lg:min-h-[34vw]"
+          />
+          <div className="reveal flex flex-col justify-between border-t border-ink/40 pt-6 max-lg:mx-5 max-lg:sm:mx-8 lg:text-[clamp(1.0625rem,1.45vw,1.75rem)] lg:leading-relaxed">
+            {content.aboutStory
+              .split(/\n\s*\n/)
+              .slice(0, 2)
+              .map((paragraph, i) => (
+                <p
+                  key={i}
+                  className={
+                    i
+                      ? "mt-4"
+                      : "first-letter:float-left first-letter:mt-1.5 first-letter:mr-2.5 first-letter:font-display first-letter:text-[4.25rem] first-letter:leading-[0.8] first-letter:text-crimson"
+                  }
+                >
+                  {paragraph}
+                </p>
+              ))}
+            <Link href="/about" className="link mt-6 self-start">
               Read our story
             </Link>
           </div>

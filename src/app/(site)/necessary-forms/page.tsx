@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormsPicker } from "@/components/site/forms-picker";
-import { PageHero } from "@/components/site/page-hero";
-import { Icon, IconLabel, IconList, SERVICE_ICONS } from "@/components/ui/icon";
-import { TileLabel } from "@/components/ui/icon-tile";
+import { EditorialHero } from "@/components/site/editorial-hero";
+import { Icon, SERVICE_ICONS } from "@/components/ui/icon";
 import { PhoneText } from "@/components/ui/phone-text";
 import { SERVICES } from "@/lib/site";
 import { getContent, photo } from "@/server/services/content";
@@ -19,39 +18,49 @@ export default async function FormsPage() {
   const content = await getContent();
   return (
     <>
-      <PageHero
-        title={["What to bring", "to your appointment"]}
-        intro="Everyone needs different documents. Choose what applies to you, and see only the ones to gather."
-        image={photo(content, "tax-forms")}
+      <EditorialHero
+        shade={false}
+        darkText
+        high
+        tall
+        ruled
+        oneLine
+        title={["Bring these forms", "to your tax visit"]}
+        fill={[["Bring", "these forms"], ["to your tax", "visit"]]}
+        spread
+        darkBottom
+        intro="Choose what applies to you, and see only the documents you need to gather."
+        image={photo(content, "forms-hero")}
+        position="100% 20%"
       >
-        <Link href="/upload-documents" className="btn btn-light">
+        <Link href="/upload-documents" className="btn">
           <Icon name="upload" />
           Upload documents
         </Link>
-      </PageHero>
-      <section className="band">
-        <div className="wrap">
-          <h2 className="mb-4 text-center">
-            <TileLabel icon="checklist" center>
-              For your tax return
-            </TileLabel>
-          </h2>
-          <FormsPicker list={content.formsList} />
-        </div>
-      </section>
-      <section className="band bg-sand">
-        <div className="wrap grid gap-10 md:grid-cols-2">
-          {SERVICES.filter((s) => s.id !== "tax-preparation").map((service) => (
-            <div key={service.id}>
-              <h2 className="text-2xl sm:text-3xl">
-                <IconLabel icon={SERVICE_ICONS[service.id]} onSand>
-                  <PhoneText short={service.shortName}>For a {service.name.toLowerCase()} appointment</PhoneText>
-                </IconLabel>
-              </h2>
-              <IconList items={service.bring} className="mt-5" />
-            </div>
-          ))}
-        </div>
+      </EditorialHero>
+      <FormsPicker title="For your tax return" list={content.formsList} />
+      <section className="grid lg:grid-cols-2">
+        {SERVICES.filter((s) => s.id !== "tax-preparation").map((service, i) => (
+          <div
+            key={service.id}
+            className={`reveal-group px-5 py-12 sm:px-8 lg:px-[5vw] lg:py-20 ${i ? "bg-sand" : "bg-ink text-white"}`}
+          >
+            <h2 className="flex items-center gap-3 text-[5.6vw] whitespace-nowrap sm:text-3xl md:max-lg:text-[4vw] lg:text-[1.8vw]">
+              <Icon name={SERVICE_ICONS[service.id]} className={`size-[1.15em] shrink-0 ${i ? "text-crimson" : "text-tan"}`} />
+              <span>
+                <PhoneText short={service.shortName}>For {service.name.toLowerCase()}</PhoneText>
+              </span>
+            </h2>
+            <ul className="mt-6">
+              {service.bring.map((item) => (
+                <li key={item} className="flex gap-3 border-t border-current/30 py-3.5 xl:text-lg">
+                  <Icon name="check" className={`mt-1 size-5 shrink-0 ${i ? "text-crimson" : "text-tan"}`} />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </section>
     </>
   );

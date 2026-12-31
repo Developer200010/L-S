@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHero } from "@/components/site/page-hero";
-import { Icon, IconList, SERVICE_ICONS } from "@/components/ui/icon";
-import { TileLabel } from "@/components/ui/icon-tile";
-import { Photo } from "@/components/ui/photo";
+import { EditorialHero } from "@/components/site/editorial-hero";
+import { PhotoSection, TONES } from "@/components/site/photo-section";
+import { Icon, SERVICE_ICONS } from "@/components/ui/icon";
 import { SERVICES, type PhotoId, type ServiceId } from "@/lib/site";
 import { getContent, photo } from "@/server/services/content";
 
@@ -14,9 +13,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/services" },
 };
 
-const DETAILS: Record<ServiceId, { photo: PhotoId; includes: string[] }> = {
+const DETAILS: Record<ServiceId, { photo: PhotoId; position: string; tone: keyof typeof TONES; includes: string[] }> = {
   "tax-preparation": {
     photo: "tax-return",
+    position: "50% 15%",
+    tone: "crimson",
     includes: [
       "Individual and self-employed returns",
       "Back taxes, printed and organized or emailed to you",
@@ -26,6 +27,8 @@ const DETAILS: Record<ServiceId, { photo: PhotoId; includes: string[] }> = {
   },
   "tax-consultation": {
     photo: "client-meeting",
+    position: "50% 35%",
+    tone: "ink",
     includes: [
       "Help reading IRS letters and transcripts",
       "What you may owe, and your payment options",
@@ -35,6 +38,8 @@ const DETAILS: Record<ServiceId, { photo: PhotoId; includes: string[] }> = {
   },
   "business-formation": {
     photo: "entrepreneur",
+    position: "50% 10%",
+    tone: "sand",
     includes: [
       "Choosing a business structure",
       "Setting up your LLC",
@@ -65,50 +70,71 @@ export default async function ServicesPage() {
 
   return (
     <>
-      <PageHero
-        title={["Clear help,", "at a clear price"]}
-        intro="Every appointment is one hour. If you have extra paperwork or past filings, you can book two."
-        image={photo(content, "couple")}
+      <EditorialHero
+        shade={false}
+        darkText
+        high
+        tall
+        ruled
+        oneLine
+        title={["Clear, friendly help", "at a clear price"]}
+        fill={[["Clear,", "friendly help"], ["at a clear", "price"]]}
+        spread
+        intro="Appointments last one hour. Book two if you have extra paperwork or past filings."
+        image={photo(content, "services-hero")}
+        position="100% 5%"
       >
-        <Link href="/book" className="btn btn-light">
+        <Link href="/book" className="btn">
           <Icon name="calendarCheck" />
           Book an appointment
         </Link>
-      </PageHero>
-      {ORDER.map((id, i) => {
+      </EditorialHero>
+      {ORDER.map((id) => {
+        const { position, tone, includes, photo: photoId } = DETAILS[id];
+        const { accent, button } = TONES[tone];
         const service = SERVICES.find((s) => s.id === id)!;
         return (
-          <section key={id} id={id} className={`band ${i % 2 ? "bg-sand" : ""}`}>
-            {/* The text side is a little wider on large screens, to fit the icon and name on one line. */}
-            <div className={`reveal-group wrap grid items-center gap-8 md:grid-cols-2 lg:gap-16 ${i % 2 ? "lg:grid-cols-[11fr_9fr]" : "lg:grid-cols-[9fr_11fr]"}`}>
-              <Photo {...photo(content, DETAILS[id].photo)} className={`aspect-[4/3] rounded-md ${i % 2 ? "md:order-2" : ""}`} />
-              <div className="@container max-md:text-center">
-                {/* Sized from the column, less the icon, on large screens, so the longest name stays on one line. */}
-                <h2 className="lg:text-[length:calc((100cqi_-_3.625rem)*0.051)] lg:whitespace-nowrap">
-                  <TileLabel icon={SERVICE_ICONS[id]} short={service.shortName}>
-                    {service.name}
-                  </TileLabel>
-                </h2>
-                <p className="mt-4">{service.short}</p>
-                <p className="mt-5 flex items-center gap-2.5 max-md:justify-center font-display text-2xl font-semibold text-crimson">
-                  <Icon name="tag" className="size-6" />
-                  {prices[id].price}
-                </p>
-                <p className="mt-1">{prices[id].note}</p>
-                <IconList items={DETAILS[id].includes} className="mt-5 text-left max-md:mx-auto max-md:w-fit" />
-                <p className="mt-5 md:flex md:gap-3">
-                  <Icon name="video" className="mr-2 inline size-5 text-crimson md:mt-1 md:mr-0" />
+          <PhotoSection
+            key={id}
+            id={id}
+            tone={tone}
+            image={photo(content, photoId)}
+            position={position}
+            icon={SERVICE_ICONS[id]}
+            title={service.name}
+            short={service.shortName}
+            lined={id === ORDER[0]}
+            intro={
+              <>
+                <p className="mt-2 max-w-[56ch] lg:mt-3">{service.short}</p>
+                <p className={`mt-3 font-display text-xl font-semibold lg:text-2xl ${accent}`}>{prices[id].price}</p>
+              </>
+            }
+          >
+            <div className="reveal-group grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:gap-[5vw]">
+              <ul className="grid content-start sm:grid-cols-2 sm:gap-x-10">
+                {includes.map((item) => (
+                  <li key={item} className="flex gap-3 border-t border-current/30 py-3">
+                    <Icon name="check" className={`mt-1 size-5 shrink-0 ${accent}`} />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="border-t border-current/30 pt-3">
+                <p>{prices[id].note}</p>
+                <p className="mt-2 flex gap-3">
+                  <Icon name="video" className={`mt-1 size-5 shrink-0 ${accent}`} />
                   <span>
                     <strong>Can&apos;t come in?</strong> We can do this online: {service.online.toLowerCase().replace("zoom", "Zoom")}.
                   </span>
                 </p>
-                <Link href={`/book?service=${id}`} className="btn mt-7">
+                <Link href={`/book?service=${id}`} className={`btn mt-5 ${button}`}>
                   <Icon name="calendarCheck" />
                   Book this service
                 </Link>
               </div>
             </div>
-          </section>
+          </PhotoSection>
         );
       })}
     </>

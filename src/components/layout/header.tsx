@@ -124,7 +124,7 @@ export function Header({ phone, address }: { phone: string; address: string }) {
         </dialog>
       </header>
 
-      {/* The current page's tab is crimson, so it runs into the crimson section below. */}
+      {/* The current page's tab is crimson. */}
       <div className="sticky top-0 z-40 hidden bg-ink text-white lg:block">
         <div className="wrap flex h-14 items-stretch justify-between">
           <nav aria-label="Main" className="-ml-3.5 flex">
