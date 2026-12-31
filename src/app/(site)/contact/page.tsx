@@ -44,7 +44,7 @@ export default async function ContactPage() {
       <section className="bg-sand lg:grid lg:grid-cols-[1.15fr_1fr]">
         <div className="px-5 py-12 sm:px-8 lg:py-20 lg:pr-[4vw] lg:pl-[5vw]">
           <h2 className="mb-8 border-t-4 border-crimson pt-5 lg:text-[3.2vw]">Send a message</h2>
-          <ActionForm action={submitContact} submitLabel="Send message" submitIcon="send" className="relative grid gap-5" replaceOnSuccess>
+          <ActionForm action={submitContact} submitLabel="Send message" submitIcon="send" className="relative grid gap-5" confirm>
             <PersonFields />
             <TextArea
               label="How can we help?"

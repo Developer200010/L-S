@@ -1,5 +1,7 @@
 export type FormState = {
   ok?: boolean;
+  /** Heads the confirmation dialog. */
+  title?: string;
   message?: string;
   reference?: string;
   lines?: string[];

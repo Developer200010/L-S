@@ -1,31 +1,51 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, type FormEvent, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { FormAction, FormState } from "@/types/forms";
 import { Icon, IconList, type IconName } from "./icon";
 import { SourceField } from "./source-field";
 
-/**
- * Submits to a server action without clearing what the person typed if it fails.
- * `replaceOnSuccess` swaps the form for a confirmation, for public forms.
- */
-export function ActionForm({
-  action,
-  children,
-  submitLabel,
-  submitIcon = "save",
-  className = "grid gap-5",
-  replaceOnSuccess = false,
-}: {
+type Props = {
   action: FormAction;
   children?: ReactNode;
   submitLabel: string;
   submitIcon?: IconName;
   className?: string;
-  replaceOnSuccess?: boolean;
-}) {
+  /** Shows a dialog once the form is sent, for public forms. */
+  confirm?: boolean;
+  /** Called when the form is emptied, to clear anything kept outside it. */
+  onReset?: () => void;
+};
+
+/** Submits to a server action without clearing what the person typed if it fails. */
+export function ActionForm({ onReset, ...props }: Props) {
+  // A new key gives an empty form.
+  const [round, setRound] = useState(0);
+  return (
+    <FormRound
+      key={round}
+      {...props}
+      onReset={() => {
+        setRound(round + 1);
+        onReset?.();
+      }}
+    />
+  );
+}
+
+function FormRound({
+  action,
+  children,
+  submitLabel,
+  submitIcon = "save",
+  className = "grid gap-5",
+  confirm = false,
+  onReset,
+}: Props & { onReset: () => void }) {
   const [state, dispatch, pending] = useActionState<FormState, FormData>(action, {});
+  const [open, setOpen] = useState(true);
+  const sent = confirm && !!state.ok;
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,65 +53,102 @@ export function ActionForm({
     startTransition(() => dispatch(data));
   }
 
-  if (replaceOnSuccess && state.ok) return <Confirmation state={state} />;
+  // The reference and links are shown nowhere else, so they can be opened again.
+  if (sent && !open)
+    return (
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className="btn" onClick={() => setOpen(true)}>
+          <Icon name="checkCircle" />
+          See my confirmation
+        </button>
+        <button type="button" className="btn btn-line" onClick={onReset}>
+          Start again
+        </button>
+      </div>
+    );
 
   return (
-    <form onSubmit={onSubmit} className={className}>
-      {children}
-      {replaceOnSuccess && (
-        <>
-          <SourceField />
-          <div className="absolute -left-[9999px]" aria-hidden="true">
-            <label>
-              Company
-              <input name="company" tabIndex={-1} autoComplete="off" />
-            </label>
-          </div>
-        </>
-      )}
-      <div className="flex flex-wrap items-center gap-4">
-        <button type="submit" className="btn" disabled={pending}>
-          <Icon name={submitIcon} />
-          {pending ? "One moment..." : submitLabel}
-        </button>
-        <p role="status" className={`font-semibold ${state.ok ? "text-ink" : "text-crimson"}`}>
-          {!pending && state.message}
-        </p>
-      </div>
-    </form>
+    <>
+      <form onSubmit={onSubmit} className={className}>
+        {children}
+        {confirm && (
+          <>
+            <SourceField />
+            <div className="absolute -left-[9999px]" aria-hidden="true">
+              <label>
+                Company
+                <input name="company" tabIndex={-1} autoComplete="off" />
+              </label>
+            </div>
+          </>
+        )}
+        <div className="flex flex-wrap items-center gap-4">
+          <button type="submit" className="btn" disabled={pending || sent}>
+            <Icon name={submitIcon} />
+            {pending ? "One moment..." : submitLabel}
+          </button>
+          <p role="status" className={`font-semibold ${state.ok ? "text-ink" : "text-crimson"}`}>
+            {!pending && !sent && state.message}
+          </p>
+        </div>
+      </form>
+      {sent && <Confirmation state={state} onClose={() => (state.reference ? setOpen(false) : onReset())} />}
+    </>
   );
 }
 
-function Confirmation({ state }: { state: FormState }) {
+function Confirmation({ state, onClose }: { state: FormState; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const id = useId();
+
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal();
+  }, []);
+
   return (
-    <div role="status" className="pop grid gap-5 rounded-md bg-sand p-6 sm:p-8">
-      <h2 className="flex items-center gap-3">
-        <Icon name="checkCircle" className="size-9 text-crimson" />
-        {state.message}
-      </h2>
-      {state.reference && (
-        <p>
-          Your reference number is{" "}
-          <strong className="font-display text-xl whitespace-nowrap">{state.reference}</strong>. Please
-          save it. It connects your appointments, payments and documents.
+    <dialog
+      ref={dialog}
+      aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-message`}
+      onClose={onClose}
+      className="pop m-auto max-h-[calc(100dvh-2rem)] w-[min(100%-2rem,34rem)] max-w-none overflow-y-auto overscroll-contain rounded-md bg-white text-ink shadow-2xl backdrop:bg-black/60"
+    >
+      <div className="flex items-center gap-4 bg-crimson px-6 py-6 text-white sm:px-8">
+        <Icon name="checkCircle" className="size-10 shrink-0 text-tan" />
+        <h2 id={`${id}-title`} className="text-2xl sm:text-3xl">
+          {state.title ?? "Thank you"}
+        </h2>
+      </div>
+      <div className="grid gap-5 px-6 py-7 sm:px-8">
+        <p id={`${id}-message`} className="text-lg">
+          {state.message}
         </p>
-      )}
-      {!!state.lines?.length && <IconList items={state.lines} />}
-      {!!state.links?.length && (
-        <div className="flex flex-wrap gap-x-6 gap-y-3">
-          {state.links.map((link) =>
-            link.href.startsWith("/") ? (
-              <Link key={link.href} href={link.href} className="link">
-                {link.label}
-              </Link>
-            ) : (
-              <a key={link.href} href={link.href} className="btn" rel="noopener noreferrer" target="_blank">
-                {link.label}
-              </a>
-            ),
-          )}
-        </div>
-      )}
-    </div>
+        {state.reference && (
+          <p className="border-y border-line py-4">
+            Your reference number, please save it:
+            <strong className="block font-display text-2xl text-crimson">{state.reference}</strong>
+          </p>
+        )}
+        {!!state.lines?.length && <IconList items={state.lines} />}
+        {!!state.links?.length && (
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
+            {state.links.map((link) =>
+              link.href.startsWith("/") ? (
+                <Link key={link.href} href={link.href} className="link">
+                  {link.label}
+                </Link>
+              ) : (
+                <a key={link.href} href={link.href} className="btn" rel="noopener noreferrer" target="_blank">
+                  {link.label}
+                </a>
+              ),
+            )}
+          </div>
+        )}
+        <button type="button" className="btn w-full" onClick={() => dialog.current?.close()}>
+          Done
+        </button>
+      </div>
+    </dialog>
   );
 }

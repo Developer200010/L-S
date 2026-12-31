@@ -48,6 +48,7 @@ export async function submitBooking(_: FormState, data: FormData): Promise<FormS
     });
     return {
       ok: true,
+      title: "Appointment booked",
       message: `You are booked for ${formatDateTime(booking.start)}.`,
       reference: booking.reference,
       lines: SERVICES.find((s) => s.id === service)?.bring,
@@ -122,6 +123,7 @@ export async function submitPayment(_: FormState, data: FormData): Promise<FormS
     };
     return {
       ok: true,
+      title: "How to pay",
       message: instructions[method],
       reference: client.reference,
       lines: [
@@ -157,6 +159,7 @@ export async function submitDocuments(_: FormState, data: FormData): Promise<For
     }
     return {
       ok: true,
+      title: shareFileUrl ? "Ready to upload" : "Documents sent",
       message: shareFileUrl
         ? "You are ready to upload. Your documents go straight to our secure ShareFile account."
         : `We have your ${files.length === 1 ? "document" : `${files.length} documents`} for your ${serviceName(service).toLowerCase()}. Questions? Call ${phone}.`,
@@ -174,6 +177,6 @@ export async function submitContact(_: FormState, data: FormData): Promise<FormS
       message: required(data, "message", "your message", 3000),
       source: sourceOf(data),
     });
-    return { ok: true, message: "Thank you. Your message is with us and we will be in touch." };
+    return { ok: true, title: "Message sent", message: "Yes, your message has been sent. We will be in touch soon." };
   });
 }

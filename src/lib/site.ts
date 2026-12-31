@@ -104,7 +104,7 @@ export const PHOTOS = {
   paperwork: { src: "/images/upload-folders.jpg", alt: "A woman in an office carrying a stack of document folders" },
   "contact-hero": { src: "/images/hero-contact.jpg", alt: "A woman at an office desk talking on the phone" },
   "contact-help": { src: "/images/contact-help.jpg", alt: "A smiling woman with a headset helping a caller" },
-  handshake: { src: "/images/handshake.jpg", alt: "A smiling man in a suit shaking hands" },
+  handshake: { src: "/images/hero-book.jpg", alt: "A smiling woman at a bright desk writing down a note beside her laptop" },
   "tax-documents": { src: "/images/tax-documents.jpg", alt: "A client handing tax paperwork to a preparer" },
   "consultation": { src: "/images/consultation.jpg", alt: "An adviser going over figures with two clients" },
   "atlanta-street": { src: "/images/atlanta-street.jpg", alt: "A street leading into downtown Atlanta" },

@@ -123,22 +123,6 @@
   .hero-copy > :nth-child(n + 3) {
     animation-delay: 0.24s;
   }
-  .hero-words > h1 {
-    animation: none;
-  }
-  /* Each heading line hides its words until they slide up into view. */
-  .hero-line {
-    clip-path: inset(-0.1em -1em -0.2em);
-  }
-  .hero-line > span {
-    animation: word-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  }
-  .hero-words > :nth-child(2) {
-    animation-delay: 0.65s;
-  }
-  .hero-words > :nth-child(n + 3) {
-    animation-delay: 0.8s;
-  }
   .hero-photo img {
     animation: settle 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
@@ -214,12 +198,6 @@
   [data-photo][data-reveal="in"] img {
     animation: settle 1.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
     animation-delay: inherit;
-  }
-}
-
-@keyframes word-up {
-  from {
-    transform: translateY(130%) rotate(4deg);
   }
 }
 

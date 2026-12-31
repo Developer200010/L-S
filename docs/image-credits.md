@@ -12,6 +12,7 @@ Photos are from Pexels under the free Pexels licence. Find any of them at `https
 | ein-clipboard.jpg | 6928994 (cropped, desk extended) |
 | llc-steps.jpg | 8475178 |
 | hero-forms-handover.jpg | 5061000 (cropped, wall and desk extended on the left) |
+| hero-book.jpg | 20209020 (cropped, flowers removed, wall and desk extended on the left) |
 | hero-contact.jpg | 5685959 (cropped) |
 | contact-help.jpg | 7690084 |
 | family.jpg | 5876482 |

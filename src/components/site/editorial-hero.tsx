@@ -1,7 +1,7 @@
 import { Children, type CSSProperties, type ReactNode } from "react";
 import { HeroVideo } from "@/components/site/hero-video";
-import { twoLines } from "@/components/site/page-hero";
 import { Photo } from "@/components/ui/photo";
+import { twoLines } from "@/lib/two-lines";
 
 /**
  * A page opening laid out like a magazine spread: an oversized headline over a full-width photo.

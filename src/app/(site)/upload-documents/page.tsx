@@ -38,7 +38,7 @@ export default async function UploadPage() {
         </Link>
       }
     >
-      <ActionForm action={submitDocuments} submitLabel={content.shareFileUrl ? "Continue" : "Send documents"} submitIcon="upload" className="relative grid gap-5" replaceOnSuccess>
+      <ActionForm action={submitDocuments} submitLabel={content.shareFileUrl ? "Continue" : "Send documents"} submitIcon="upload" className="relative grid gap-5" confirm>
         <PersonFields />
         <Select label="What are these documents for?" name="service" defaultValue="tax-preparation">
           {SERVICES.map((s) => (

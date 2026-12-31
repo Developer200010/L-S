@@ -39,7 +39,7 @@ export default async function PayPage() {
         "Consultations are paid separately, after your appointment",
       ]}
     >
-      <ActionForm action={submitPayment} submitLabel="Show me how to pay" submitIcon="card" className="relative grid gap-8" replaceOnSuccess>
+      <ActionForm action={submitPayment} submitLabel="Show me how to pay" submitIcon="card" className="relative grid gap-8" confirm>
         <div className="grid gap-5">
           <PersonFields />
         </div>

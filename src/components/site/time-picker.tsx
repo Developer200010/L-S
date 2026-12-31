@@ -11,7 +11,16 @@ const dayLabel = (day: string, options: Intl.DateTimeFormatOptions) =>
   );
 
 /** Give this a key of the appointment length so it resets when that changes. */
-export function TimePicker({ hours, token }: { hours: number; token?: string }) {
+export function TimePicker({
+  hours,
+  token,
+  onPick,
+}: {
+  hours: number;
+  token?: string;
+  /** Called when a day is chosen, and again with the hour once a start time is chosen. */
+  onPick?: (day: string, hour?: number) => void;
+}) {
   const [days, setDays] = useState<string[] | null>(null);
   const [shown, setShown] = useState(PAGE);
   const [day, setDay] = useState("");
@@ -35,6 +44,7 @@ export function TimePicker({ hours, token }: { hours: number; token?: string }) 
     setDay(next);
     setSlots(null);
     setFailed(false);
+    onPick?.(next);
     try {
       const query = new URLSearchParams({ day: next, hours: String(hours) });
       if (token) query.set("token", token);
@@ -87,7 +97,7 @@ export function TimePicker({ hours, token }: { hours: number; token?: string }) 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {slots.map((hour) => (
               <label key={hour} className="choice items-center p-3">
-                <input type="radio" name="hour" value={hour} required className="!mt-0" />
+                <input type="radio" name="hour" value={hour} required className="!mt-0" onChange={() => onPick?.(day, hour)} />
                 <span>{formatHour(hour)}</span>
               </label>
             ))}
