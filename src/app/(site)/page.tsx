@@ -82,11 +82,11 @@ export default async function HomePage() {
       </EditorialHero>
 
       <section aria-label="Good to know" className="bg-sand">
-        {/* One row on every screen. Phones show an icon and a short name only. */}
-        <ul className="wrap grid grid-cols-3 divide-x divide-tan text-center max-md:w-full">
+        {/* Three equal parts across the whole screen, each on one center line. Phones show an icon and a short name only. */}
+        <ul className="grid grid-cols-3 divide-x divide-tan text-center">
           {reminders.map((item) => (
             <li key={item.title} className="px-1 py-5 md:px-8 md:py-6">
-              <strong className="flex flex-col items-center justify-center gap-2 font-display text-sm whitespace-nowrap md:flex-row md:gap-2.5 md:text-xl md:whitespace-normal">
+              <strong className="flex flex-col items-center justify-center gap-2 font-display text-sm whitespace-nowrap md:text-xl md:whitespace-normal">
                 <Icon name={item.icon} className="size-6 text-crimson" />
                 <span className="md:hidden">{item.short}</span>
                 <span className="max-md:hidden">{item.title}</span>
@@ -209,12 +209,17 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="bg-crimson py-14 text-white sm:py-20 lg:py-28">
-        <h2 className="mb-12 px-5 text-center font-sans font-medium tracking-tight max-sm:text-[1.75rem] sm:text-5xl lg:mb-20 lg:text-7xl">
-          How it works
-        </h2>
-        <Steps />
-        <div className="mt-12 px-5 text-center lg:mt-20">
+      <section className="bg-crimson pb-14 text-white sm:pb-20">
+        {/* One photo per step, in order. */}
+        <Steps
+          photos={[
+            photo(content, "step-book"),
+            photo(content, "step-documents"),
+            photo(content, "step-review"),
+            photo(content, "step-file"),
+          ]}
+        />
+        <div className="mt-8 px-5 text-center">
           <Link href="/book" className="btn btn-light">
             <Icon name="calendarCheck" />
             Book an appointment

@@ -22,7 +22,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${besley.variable} ${figtree.variable}`}>
-      <body>{children}</body>
+      {/* Browser extensions such as Grammarly add attributes to the body before React loads. */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

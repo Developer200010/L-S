@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { dollars, PageTitle, PERSON_COLUMNS, PersonCells, Table, Tabs } from "@/components/admin/parts";
-import { StatusForm } from "@/components/admin/status-form";
-import { methodName } from "@/lib/site";
-import { PAYMENT_LABELS } from "@/lib/statuses";
-import { formatDate } from "@/lib/time";
-import { updatePaymentStatus } from "@/server/actions/admin";
+import { Suspense } from "react";
+import { Pagination } from "@/components/admin/pagination";
+import { PageTitle, Tabs } from "@/components/admin/parts";
+import { paymentData } from "@/components/admin/record-data";
+import { PaymentsTable } from "@/components/admin/record-tables";
+import { AddPayment } from "@/components/admin/records";
+import { TableSkeleton } from "@/components/admin/skeleton";
+import { loadPage, PER_PAGE } from "@/lib/paging";
 import { Payment } from "@/server/models/request";
 import { requireUser } from "@/server/services/auth";
 
@@ -13,39 +15,37 @@ export const metadata: Metadata = { title: "Payments" };
 export default async function PaymentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; page?: string }>;
 }) {
   await requireUser();
-  const waiting = (await searchParams).view === "waiting";
-  const payments = await Payment.find(waiting ? { status: "pending" } : {})
-    .sort({ createdAt: -1 })
-    .limit(200)
-    .lean();
+  const { view, page } = await searchParams;
+  const waiting = view === "waiting";
+  const current = waiting ? "waiting" : "all";
   return (
     <>
-      <PageTitle icon="card" title="Payments" />
-      <Tabs base="/admin/payments" current={waiting ? "waiting" : "all"} tabs={{ all: "All", waiting: "Waiting only" }} />
-      <Table head={["Date", ...PERSON_COLUMNS, "Reference", "Amount", "Method", "Status"]} empty="No payments to show.">
-        {payments.map((p) => (
-          <tr key={p._id.toString()}>
-            <td>{formatDate(p.createdAt)}</td>
-            <PersonCells id={p.client.toString()} name={p.name} email={p.email} phone={p.phone} />
-            <td>{p.reference}</td>
-            <td>{dollars(p.amountCents)}</td>
-            <td>{methodName(p.method)}</td>
-            <td>
-              <StatusForm
-                action={updatePaymentStatus}
-                id={p._id.toString()}
-                status={p.status}
-                options={PAYMENT_LABELS}
-                label={`Payment status for ${p.name}`}
-              />
-              {p.paidAt && <span className="mt-1.5 block text-slate">Paid {formatDate(p.paidAt)}</span>}
-            </td>
-          </tr>
-        ))}
-      </Table>
+      <PageTitle icon="card" title="Payments">
+        <AddPayment />
+      </PageTitle>
+      <Tabs base="/admin/payments" current={current} tabs={{ all: "All", waiting: "Waiting only" }} />
+      {/* The key shows the loading rows again on every switch between tabs or pages. */}
+      <Suspense key={`${current}:${page}`} fallback={<TableSkeleton />}>
+        <PaymentList current={current} page={page} />
+      </Suspense>
+    </>
+  );
+}
+
+async function PaymentList({ current, page }: { current: "all" | "waiting"; page?: string }) {
+  const match = current === "waiting" ? { status: "pending" as const } : {};
+  const { paging, rows: payments } = await loadPage(
+    page,
+    () => Payment.countDocuments(match),
+    (skip) => Payment.find(match).sort({ createdAt: -1 }).skip(skip).limit(PER_PAGE).lean(),
+  );
+  return (
+    <>
+      <PaymentsTable list={`payments:${current}:${paging.page}`} rows={payments.map(paymentData)} />
+      <Pagination href={`/admin/payments?view=${current}`} paging={paging} />
     </>
   );
 }

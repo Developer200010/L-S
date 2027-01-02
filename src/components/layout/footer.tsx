@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { groupHours } from "@/components/site/hours";
+import { MadeBy } from "./made-by";
 import { Logo } from "@/components/ui/logo";
 import { cormorant, oswald } from "@/lib/fonts";
 import { NAV, SITE_NAME, telHref } from "@/lib/site";
@@ -87,17 +87,7 @@ export function Footer({ content }: { content: SiteContent }) {
             Terms
           </Link>
         </div>
-        <div className="flex items-center gap-3">
-          <p>
-            Made with <span aria-label="love">❤️</span> by{" "}
-            <a href="https://digitalheroesco.com/" className="font-semibold hover:underline">
-              Digital Heroes
-            </a>
-          </p>
-          <a href="https://digitalheroesco.com/" aria-label="Digital Heroes website">
-            <Image src="/brand/digital-heroes-dark.webp" alt="Digital Heroes" width={96} height={36} />
-          </a>
-        </div>
+        <MadeBy light />
       </div>
     </footer>
   );

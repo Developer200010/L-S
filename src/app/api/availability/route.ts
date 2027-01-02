@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
     const booking = params.has("token")
       ? await findManagedBooking(params.get("token") ?? "")
       : null;
-    const hours = booking?.hours ?? (params.get("hours") === "2" ? 2 : 1);
+    const hours = params.get("hours") === "2" ? 2 : 1;
     return Response.json(
       { hours: await openHours(day, hours, booking?._id) },
       { headers: { "Cache-Control": "no-store" } },

@@ -2,19 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { Suspense, use, useRef, useState, type ReactNode } from "react";
+import { LinkIcon } from "@/components/admin/link-icon";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
 import { logout } from "@/server/actions/admin";
-
-export type NavCounts = { payments: number; documents: number; messages: number };
+import { useWaitingCounts } from "@/store/hooks";
+import type { WaitingCounts } from "@/store/records";
 
 const LINKS: {
   href: string;
   label: string;
   icon: IconName;
-  count?: keyof NavCounts;
+  count?: keyof WaitingCounts;
 }[] = [
   { href: "/admin", label: "Overview", icon: "overview" },
   { href: "/admin/bookings", label: "Bookings", icon: "calendar" },
@@ -35,7 +36,8 @@ export function AdminShell({
   children,
 }: {
   user: { name: string; role: string };
-  counts: NavCounts;
+  /** Still loading when the page first shows. */
+  counts: Promise<WaitingCounts>;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -69,7 +71,6 @@ export function AdminShell({
         <nav aria-label="Dashboard" className="flex-1 space-y-1 overflow-y-auto p-3">
           {LINKS.map(({ href, label, icon, count }) => {
             const current = href === "/admin" ? pathname === href : pathname.startsWith(href);
-            const waiting = count ? counts[count] : 0;
             return (
               <Link
                 key={href}
@@ -77,13 +78,12 @@ export function AdminShell({
                 aria-current={current ? "page" : undefined}
                 className={`${ITEM} aria-[current=page]:bg-crimson aria-[current=page]:text-white`}
               >
-                <Icon name={icon} />
+                <LinkIcon name={icon} />
                 <span className="flex-1">{label}</span>
-                {waiting > 0 && (
-                  <span className="rounded-full bg-sand px-2 text-sm font-semibold text-crimson">
-                    {waiting}
-                    <span className="sr-only"> waiting</span>
-                  </span>
+                {count && (
+                  <Suspense>
+                    <Waiting counts={counts} of={count} />
+                  </Suspense>
                 )}
               </Link>
             );
@@ -126,6 +126,18 @@ export function AdminShell({
       <main className="mx-auto max-w-[110rem] p-4 max-lg:pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:p-6 lg:p-8">{children}</main>
       <BottomNav admin />
     </div>
+  );
+}
+
+function Waiting({ counts, of }: { counts: Promise<WaitingCounts>; of: keyof WaitingCounts }) {
+  const waiting = useWaitingCounts(use(counts))[of];
+  return (
+    waiting > 0 && (
+      <span className="rounded-full bg-sand px-2 text-sm font-semibold text-crimson">
+        {waiting}
+        <span className="sr-only"> waiting</span>
+      </span>
+    )
   );
 }
 

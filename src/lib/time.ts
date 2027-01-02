@@ -1,18 +1,35 @@
 // Office times are always Eastern, whatever time zone the server or visitor is in.
-const TIME_ZONE = "America/New_York";
+export const TIME_ZONE = "America/New_York";
 const HOUR_MS = 3_600_000;
 
+// Made once and reused, because creating a formatter is slow and lists need hundreds of dates.
+const formatter = (locale: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(locale, { timeZone: TIME_ZONE, ...options });
+
+const PARTS = formatter("en-US", {
+  hourCycle: "h23",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric",
+});
+const DAY = formatter("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" });
+const DATE_TIME = formatter("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
+});
+const DATE = formatter("en-US", { month: "short", day: "numeric", year: "numeric" });
+const TIME = formatter("en-US", { hour: "numeric", minute: "2-digit" });
+
 function zoneOffset(date: Date): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: TIME_ZONE,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric",
-  }).formatToParts(date);
+  const parts = PARTS.formatToParts(date);
   const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
   return (
     Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second")) -
@@ -28,14 +45,7 @@ export function easternToDate(day: string, hour: number): Date {
   return new Date(wall - zoneOffset(new Date(guess)));
 }
 
-export function easternDay(date: Date): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
-}
+export const easternDay = (date: Date): string => DAY.format(date);
 
 export function isDay(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -54,32 +64,9 @@ export const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay()
 export const addHours = (date: Date, hours: number) =>
   new Date(date.getTime() + hours * HOUR_MS);
 
-export const formatDateTime = (date: Date) =>
-  new Intl.DateTimeFormat("en-US", {
-    timeZone: TIME_ZONE,
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  }).format(date);
-
-export const formatDate = (date: Date) =>
-  new Intl.DateTimeFormat("en-US", {
-    timeZone: TIME_ZONE,
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(date);
-
-export const formatTime = (date: Date) =>
-  new Intl.DateTimeFormat("en-US", {
-    timeZone: TIME_ZONE,
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
+export const formatDateTime = (date: Date) => DATE_TIME.format(date);
+export const formatDate = (date: Date) => DATE.format(date);
+export const formatTime = (date: Date) => TIME.format(date);
 
 export function formatHour(hour: number): string {
   const suffix = hour % 24 < 12 ? "AM" : "PM";

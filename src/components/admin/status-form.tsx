@@ -1,7 +1,11 @@
 "use client";
 
-import { startTransition, useActionState, useId, useRef, type KeyboardEvent } from "react";
-import type { FormAction, FormState } from "@/types/forms";
+import { unstable_rethrow } from "next/navigation";
+import { useId, useRef, useState, useTransition, type KeyboardEvent } from "react";
+import { changeStatus } from "@/store/change-status";
+import { useAppDispatch } from "@/store/hooks";
+import type { StatusKind } from "@/store/records";
+import type { FormState } from "@/types/forms";
 
 // Amber needs attention, blue is under way, green is done, red went wrong, gray is off.
 const TONES = {
@@ -41,19 +45,21 @@ export function StatusBadge({ status, text }: { status: string; text: string }) 
 
 /** A colored status that opens a menu and saves as soon as a new one is picked. */
 export function StatusForm({
-  action,
+  kind,
   id,
   status,
   options,
   label,
 }: {
-  action: FormAction;
+  kind: StatusKind;
   id: string;
   status: string;
   options: Record<string, string>;
   label: string;
 }) {
-  const [state, dispatch, pending] = useActionState<FormState, FormData>(action, {});
+  const dispatch = useAppDispatch();
+  const [state, setState] = useState<FormState>({});
+  const [pending, startTransition] = useTransition();
   const menuId = useId();
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -88,10 +94,15 @@ export function StatusForm({
   function choose(value: string) {
     menu.current?.hidePopover();
     if (value === status || pending) return;
-    const data = new FormData();
-    data.set("id", id);
-    data.set("status", value);
-    startTransition(() => dispatch(data));
+    startTransition(async () => {
+      try {
+        setState(await dispatch(changeStatus(kind, id, value)));
+      } catch (error) {
+        // Lets Next.js move to another page, such as the sign in page.
+        unstable_rethrow(error);
+        setState({ message: "That did not save. Please try again." });
+      }
+    });
   }
 
   return (

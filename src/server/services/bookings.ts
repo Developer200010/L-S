@@ -10,6 +10,7 @@ import {
   isDay,
   weekday,
 } from "@/lib/time";
+import { indexesReady } from "@/server/db/indexes";
 import { connectToDatabase } from "@/server/db/mongodb";
 import { Booking, Slot, type IBooking } from "@/server/models/booking";
 import { getContent } from "./content";
@@ -38,7 +39,9 @@ export async function openHours(
   await connectToDatabase();
   const taken = await Slot.find({
     start: { $gte: easternToDate(day, open), $lt: easternToDate(day, close) },
-  }).lean();
+  })
+    .select("start booking")
+    .lean();
   const blocked = new Set(
     taken
       .filter((slot) => !ownBooking || !slot.booking?.equals(ownBooking))
@@ -56,7 +59,7 @@ export async function openHours(
 }
 
 async function takeSlots(starts: Date[], booking: Types.ObjectId | null, reason = "") {
-  await Slot.init();
+  await indexesReady(Slot);
   const added: Types.ObjectId[] = [];
   try {
     for (const start of starts) {
@@ -140,6 +143,38 @@ export async function moveByToken(token: string, day: string, hour: number) {
   return booking;
 }
 
+/** Saves staff changes, and holds or frees hours to match. Pass a time only if it is changing. */
+export async function updateBooking(
+  id: string,
+  changes: Pick<IBooking, "service" | "mode" | "hours" | "notes" | "status">,
+  time: { day: string; hour: number } | null,
+) {
+  await connectToDatabase();
+  const booking = await Booking.findById(id);
+  if (!booking) throw new InputError("That record no longer exists.");
+  if (time && !(await openHours(time.day, changes.hours, booking._id)).includes(time.hour)) {
+    throw new InputError(TAKEN);
+  }
+  const start = time ? easternToDate(time.day, time.hour) : booking.start;
+  const wanted = changes.status === "cancelled" ? [] : hourStarts(start, changes.hours);
+  const current = await Slot.find({ booking: booking._id }).lean();
+  const held = new Set(current.map((slot) => slot.start.getTime()));
+
+  // Hold the new hours first so a failed change never loses the original time.
+  const added = await takeSlots(
+    wanted.filter((date) => !held.has(date.getTime())),
+    booking._id,
+  );
+  try {
+    booking.set({ ...changes, start });
+    await booking.save();
+  } catch (error) {
+    await Slot.deleteMany({ _id: { $in: added } });
+    throw error;
+  }
+  await Slot.deleteMany({ booking: booking._id, start: { $nin: wanted } });
+}
+
 export async function setStatus(id: string, status: IBooking["status"]) {
   await connectToDatabase();
   const booking = await Booking.findById(id);
@@ -153,10 +188,32 @@ export async function setStatus(id: string, status: IBooking["status"]) {
   if (status === "cancelled") await Slot.deleteMany({ booking: booking._id });
 }
 
-export async function blockHours(day: string, from: number, to: number, reason: string) {
+/**
+ * Closes hours to bookings, or every open hour of the day if no range is given. Hours already taken are left as they are.
+ * Returns how many hours were blocked, and how many appointments are still booked in that time.
+ */
+export async function blockHours(day: string, range: { from: number; to: number } | null, reason: string) {
   if (!isDay(day)) throw new InputError("Please choose a date.");
-  if (!(from < to)) throw new InputError("The end time must be after the start time.");
+  const { open, close } = (await getContent()).hours[weekday(day)];
+  if (open === null || close === null) {
+    const message = "The office is closed that day, so there is nothing to block.";
+    throw new InputError(message, { day: message });
+  }
+  const { from, to } = range ?? { from: open, to: close };
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < open || to > close) {
+    throw new InputError("Please choose times within the office hours for that day.");
+  }
+  if (from >= to) throw new InputError("The end time must be after the start time.");
   await connectToDatabase();
   const starts = Array.from({ length: to - from }, (_, i) => easternToDate(day, from + i));
-  await takeSlots(starts, null, reason);
+  await indexesReady(Slot);
+  // All hours in one trip. An hour that is already booked or blocked is left as it is.
+  const { upsertedCount: blocked } = await Slot.bulkWrite(
+    starts.map((start) => ({
+      updateOne: { filter: { start }, update: { $setOnInsert: { booking: null, reason } }, upsert: true },
+    })),
+    { ordered: false },
+  );
+  const booked = await Slot.distinct("booking", { start: { $in: starts }, booking: { $ne: null } });
+  return { blocked, booked: booked.length };
 }

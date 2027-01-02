@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { FormAction, FormState } from "@/types/forms";
+import { checkForm, FormErrors, type Errors } from "./form-errors";
 import { Icon, IconList, type IconName } from "./icon";
 import { SourceField } from "./source-field";
 
@@ -18,7 +19,7 @@ type Props = {
   onReset?: () => void;
 };
 
-/** Submits to a server action without clearing what the person typed if it fails. */
+/** Checks every field, then submits to a server action without clearing what the person typed if it fails. */
 export function ActionForm({ onReset, ...props }: Props) {
   // A new key gives an empty form.
   const [round, setRound] = useState(0);
@@ -45,12 +46,47 @@ function FormRound({
 }: Props & { onReset: () => void }) {
   const [state, dispatch, pending] = useActionState<FormState, FormData>(action, {});
   const [open, setOpen] = useState(true);
+  const [errors, setErrors] = useState<Errors>({});
+  const [shownState, setShownState] = useState(state);
   const sent = confirm && !!state.ok;
+
+  // Each new answer from the server replaces the problems on screen.
+  if (state !== shownState) {
+    setShownState(state);
+    setErrors(state.errors ?? {});
+  }
+
+  const context = useMemo(
+    () => ({
+      errors,
+      clear: (...names: string[]) =>
+        setErrors((old) => Object.fromEntries(Object.entries(old).filter(([name]) => !names.includes(name)))),
+    }),
+    [errors],
+  );
+  const problems = Object.keys(errors).length;
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const { errors: found, first } = checkForm(event.currentTarget);
+    setErrors(found);
+    if (first) {
+      // A hidden field cannot take focus, so go to the buttons that fill it in.
+      const target = first.type === "hidden" ? first.parentElement?.querySelector("button") : first;
+      target?.focus();
+      return;
+    }
     const data = new FormData(event.currentTarget);
     startTransition(() => dispatch(data));
+  }
+
+  /** Updates a message that is already showing while the person fixes that field. */
+  function onChange(event: FormEvent<HTMLFormElement>) {
+    const { name } = event.target as HTMLInputElement;
+    if (!errors[name]) return;
+    const problem = checkForm(event.currentTarget).errors[name];
+    if (problem) setErrors({ ...errors, [name]: problem });
+    else context.clear(name);
   }
 
   // The reference and links are shown nowhere else, so they can be opened again.
@@ -69,8 +105,14 @@ function FormRound({
 
   return (
     <>
-      <form onSubmit={onSubmit} className={className}>
-        {children}
+      {/* noValidate: the browser would show one problem at a time. We show them all. */}
+      <form onSubmit={onSubmit} onChange={onChange} noValidate className={className}>
+        {confirm && (
+          <p className="text-base text-slate">
+            Fields marked <span className="font-semibold text-crimson">*</span> are required.
+          </p>
+        )}
+        <FormErrors value={context}>{children}</FormErrors>
         {confirm && (
           <>
             <SourceField />
@@ -87,8 +129,10 @@ function FormRound({
             <Icon name={submitIcon} />
             {pending ? "One moment..." : submitLabel}
           </button>
-          <p role="status" className={`font-semibold ${state.ok ? "text-ink" : "text-crimson"}`}>
-            {!pending && !sent && state.message}
+          <p role="status" className={`font-semibold ${state.ok && !problems ? "text-ink" : "text-crimson"}`}>
+            {problems > 0
+              ? `Please fix the ${problems === 1 ? "field" : `${problems} fields`} marked above.`
+              : !pending && !sent && !state.errors && state.message}
           </p>
         </div>
       </form>

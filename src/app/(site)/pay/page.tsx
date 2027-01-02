@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { FormPage } from "@/components/site/form-page";
 import { ActionForm } from "@/components/ui/action-form";
-import { PersonFields } from "@/components/ui/fields";
+import { PersonFields, Star } from "@/components/ui/fields";
+import { FieldError } from "@/components/ui/form-errors";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { PAYMENT_METHODS } from "@/lib/site";
 import { submitPayment } from "@/server/actions/public";
@@ -44,16 +45,20 @@ export default async function PayPage() {
           <PersonFields />
         </div>
         <fieldset>
-          <legend className="label mb-3">How would you like to pay?</legend>
+          <legend className="label mb-3">
+            How would you like to pay?
+            <Star />
+          </legend>
           <div className="grid gap-3 sm:grid-cols-2">
             {PAYMENT_METHODS.map((method) => (
               <label key={method.id} className="choice">
-                <input type="radio" name="method" value={method.id} required />
+                <input type="radio" name="method" value={method.id} required data-missing="Please choose a payment method." />
                 <span className="font-semibold">{method.name}</span>
                 <Icon name={METHOD_ICONS[method.id]} className="mt-0.5 ml-auto size-6 text-crimson" />
               </label>
             ))}
           </div>
+          <FieldError name="method" />
         </fieldset>
       </ActionForm>
     </FormPage>

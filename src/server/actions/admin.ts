@@ -1,13 +1,12 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { InputError, oneOf, required, text } from "@/lib/form-data";
+import { InputError, oneOf, phoneNumber, required, text } from "@/lib/form-data";
 import { PHOTO_IDS } from "@/lib/site";
 import { connectToDatabase } from "@/server/db/mongodb";
 import { BOOKING_STATUSES, Slot } from "@/server/models/booking";
-import { Client } from "@/server/models/client";
 import { StoredFile } from "@/server/models/content";
 import {
   DOCUMENT_STATUSES,
@@ -26,18 +25,13 @@ import {
   verifyPassword,
 } from "@/server/services/auth";
 import { blockHours, setStatus } from "@/server/services/bookings";
-import { getContent, updateContent } from "@/server/services/content";
+import { CONTENT_TAG, getContent, updateContent } from "@/server/services/content";
+import { failure } from "@/server/services/failure";
 import type { SiteContent } from "@/server/services/default-content";
 import { rateLimit } from "@/server/services/rate-limit";
 import type { FormState } from "@/types/forms";
 
 const MAX_UPLOAD = 4 * 1024 * 1024;
-
-function failure(error: unknown): FormState {
-  if (error instanceof InputError) return { message: error.message };
-  console.error("Dashboard action failed:", error);
-  return { message: "That did not save. Please try again." };
-}
 
 export async function login(_: FormState, data: FormData): Promise<FormState> {
   try {
@@ -95,28 +89,38 @@ export async function updateBookingStatus(_: FormState, data: FormData): Promise
 export async function blockTime(_: FormState, data: FormData): Promise<FormState> {
   await requireUser();
   try {
-    await blockHours(
+    const wholeDay = text(data, "wholeDay") === "on";
+    const { blocked, booked } = await blockHours(
       required(data, "day", "a date"),
-      Number(text(data, "from")),
-      Number(text(data, "to")),
+      wholeDay ? null : { from: Number(text(data, "from")), to: Number(text(data, "to")) },
       text(data, "reason") || "Blocked",
     );
     revalidatePath("/admin/bookings");
-    return { ok: true, message: "Those hours are now blocked on the website." };
+    const stillBooked =
+      booked === 0
+        ? ""
+        : ` ${booked === 1 ? "1 appointment is" : `${booked} appointments are`} still booked in that time. See the Upcoming tab.`;
+    if (!blocked) return { message: `Nothing new to block. Those hours are already taken.${stillBooked}` };
+    return {
+      ok: true,
+      message: `${wholeDay ? "No more bookings can be made that day." : "Those hours are now blocked on the website."}${stillBooked}`,
+    };
   } catch (error) {
-    if (error instanceof InputError && error.message.startsWith("That time")) {
-      return { message: "Some of those hours are already booked or blocked." };
-    }
     return failure(error);
   }
 }
 
-export async function unblockTime(data: FormData) {
+export async function unblockTime(id: string): Promise<FormState> {
   await requireUser();
-  await connectToDatabase();
-  const slot = await Slot.findById(text(data, "id"));
-  if (slot && !slot.booking) await slot.deleteOne();
-  revalidatePath("/admin/bookings");
+  try {
+    await connectToDatabase();
+    // Only blocks. An hour that belongs to a booking is freed by cancelling or deleting that booking.
+    await Slot.deleteOne({ _id: String(id), booking: null });
+    revalidatePath("/admin/bookings");
+    return { ok: true, message: "Unblocked." };
+  } catch (error) {
+    return failure(error);
+  }
 }
 
 export async function updatePaymentStatus(_: FormState, data: FormData): Promise<FormState> {
@@ -162,26 +166,9 @@ export async function updateMessageStatus(_: FormState, data: FormData): Promise
   }
 }
 
-export async function saveClient(_: FormState, data: FormData): Promise<FormState> {
-  await requireUser();
-  try {
-    await connectToDatabase();
-    await Client.findByIdAndUpdate(text(data, "id"), {
-      $set: {
-        name: required(data, "name", "a name"),
-        phone: required(data, "phone", "a phone number"),
-        notes: text(data, "notes", 5000),
-      },
-    });
-    revalidatePath("/admin/clients", "layout");
-    return { ok: true, message: "Client saved." };
-  } catch (error) {
-    return failure(error);
-  }
-}
-
 async function saveContent(changes: Partial<SiteContent>): Promise<FormState> {
   await updateContent(changes);
+  updateTag(CONTENT_TAG);
   revalidatePath("/", "layout");
   return { ok: true, message: "Saved. The website is up to date." };
 }
@@ -204,7 +191,8 @@ async function saveFields(read: () => Partial<SiteContent>): Promise<FormState> 
 
 export async function saveContact(_: FormState, data: FormData): Promise<FormState> {
   return saveFields(() => ({
-    phone: required(data, "phone", "the business phone"),
+    // Shown across the website, so a US number keeps its familiar form without +1.
+    phone: phoneNumber(data, "the business phone").replace(/^\+1 /, ""),
     contactEmail: text(data, "contactEmail"),
     address: required(data, "address", "the address"),
   }));

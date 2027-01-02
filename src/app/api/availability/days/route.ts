@@ -8,5 +8,6 @@ export async function GET() {
   const days = Array.from({ length: BOOKING_WINDOW_DAYS + 1 }, (_, i) => addDays(today, i)).filter(
     (day) => hours[weekday(day)].open !== null,
   );
-  return Response.json({ days }, { headers: { "Cache-Control": "no-store" } });
+  // The same for everyone. A minute is short, and booking checks the day again anyway.
+  return Response.json({ days }, { headers: { "Cache-Control": "public, max-age=60, s-maxage=60" } });
 }

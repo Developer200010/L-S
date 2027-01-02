@@ -47,13 +47,14 @@ export function EditorialHero({
   /** For very bright photos shown without shade. Phones get a white fade behind the text, as it sits over the subject there.
    * "phones" is for dim photos: dark text on the white part of phones and tablets, white text over the photo on large screens. */
   darkText?: boolean | "phones";
-  /** Sets the title between a thick and a thin line, with the introduction and a single button side by side under it on wide screens. Sits closer to the left edge than the page content. */
+  /** Sets the title between a thick and a thin line, with the introduction and a single button side by side under it on wide screens. Sits closer to the left edge than the page content, and is centered on phones and tablets. */
   ruled?: boolean;
   /** For photos with the subject lower down. Large screens show the text near the top; phones and tablets show the photo above the text. */
   high?: boolean;
   /** A little taller than the other page openings. "screen" fills exactly the space under the header, on large screens only. */
   tall?: boolean | "screen";
-  /** The title again as short lines, the second group in crimson. They are set very large, to fill the space beside the subject. */
+  /** The title again as short lines, the second group in crimson. They are set very large, to fill the space beside the subject.
+   * On phones and tablets the second group is a single line. Make each line longer than the one above it, for a pyramid shape. */
   fill?: [string[], string[]];
   /** With `fill`: the introduction and buttons move to the bottom on large screens. For photos that are empty all the way down. */
   spread?: boolean;
@@ -97,16 +98,18 @@ export function EditorialHero({
       <div
         className={`wrap ${spread ? "lg:flex lg:flex-1 lg:flex-col" : ""} ${spread && Children.count(children) > 1 ? "pt-80" : "pt-64"} ${spread ? "sm:pt-[26rem]" : ""} pb-10 sm:pb-14 ${ruled ? "lg:ml-10" : ""} ${bottomCenter ? `text-center lg:pt-20 lg:pb-20` : spread ? "lg:pt-10 lg:pb-12" : high ? "lg:pt-14 lg:pb-20" : "lg:py-20"} ${whiteOnLarge ? "lg:[text-shadow:0_1px_3px_rgb(0_0_0/0.75),0_2px_18px_rgb(0_0_0/0.6)]" : shade || darkText ? "" : "[text-shadow:0_1px_3px_rgb(0_0_0/0.75),0_2px_18px_rgb(0_0_0/0.6)]"}`}
       >
-        <div className={`hero-copy ${spread ? "lg:flex lg:flex-1 lg:flex-col" : ""} ${ruled ? "lg:w-fit" : ""} ${sideBySide ? "xl:grid xl:grid-cols-[1fr_auto] xl:items-center xl:gap-x-10" : ""}`}>
+        <div className={`hero-copy ${spread ? "lg:flex lg:flex-1 lg:flex-col" : ""} ${ruled ? "max-lg:text-center lg:w-fit" : ""} ${sideBySide ? "xl:grid xl:grid-cols-[1fr_auto] xl:items-center xl:gap-x-10" : ""}`}>
           {/* Sized from the screen and the longest line, so the headline stops short of the subject in the photo. */}
           {fill ? (
             <h1
-              className={`border-t-4 border-b ${whiteOnLarge ? "border-t-crimson border-b-ink/40 lg:border-t-tan lg:border-b-white/40" : "border-t-crimson border-b-ink/40"} pt-5 pb-6 text-[11.5vw] leading-[1.08] font-normal tracking-tight whitespace-nowrap sm:text-[8vw] xl:col-span-2 lg:pt-6 lg:pb-8 lg:text-[min(7.2vw,13svh,7.5rem)]`}
+              // The whole second group is one line on phones, so the title shrinks if that line is long.
+              style={{ "--base": fill[1].join(" ").length } as CSSProperties}
+              className={`border-t-4 border-b ${whiteOnLarge ? "border-t-crimson border-b-ink/40 lg:border-t-tan lg:border-b-white/40" : "border-t-crimson border-b-ink/40"} pt-5 pb-6 text-[length:min(11.5vw,calc(172vw/var(--base)))] leading-[1.08] font-normal tracking-tight whitespace-nowrap sm:text-[8vw] xl:col-span-2 lg:pt-6 lg:pb-8 lg:text-[min(7.2vw,13svh,7.5rem)]`}
             >
               {fill.map((group, i) => (
-                <span key={i} className={i ? `text-crimson ${whiteOnLarge ? "lg:text-tan" : ""}` : ""}>
+                <span key={i} className={i ? `max-lg:block text-crimson ${whiteOnLarge ? "lg:text-tan" : ""}` : ""}>
                   {group.map((line) => (
-                    <span key={line} className="block">
+                    <span key={line} className={i ? "lg:block" : "block"}>
                       {line}{" "}
                     </span>
                   ))}
@@ -124,13 +127,13 @@ export function EditorialHero({
           )}
           {intro && (
             <p
-              className={`mt-6 ${spread ? `lg:mt-auto lg:max-w-[24ch] xl:max-w-[38ch] lg:pt-8 ${darkBottom ? "lg:text-white" : ""}` : ""} text-lg text-wrap lg:text-xl lg:leading-relaxed ${sideBySide ? (fill ? "max-w-[44ch]" : "max-w-[36ch]") : ruled ? "max-w-[46ch]" : "max-w-[46ch] border-l-2 pl-5 lg:mt-8 lg:pl-6"} ${darkText ? "border-crimson" : "border-tan text-white/90"}`}
+              className={`mt-6 ${ruled ? "max-lg:mx-auto" : ""} ${spread ? `lg:mt-auto lg:max-w-[24ch] xl:max-w-[38ch] lg:pt-8 ${darkBottom ? "lg:text-white" : ""}` : ""} text-lg text-wrap lg:text-xl lg:leading-relaxed ${sideBySide ? (fill ? "max-w-[44ch]" : "max-w-[36ch]") : ruled ? "max-w-[46ch]" : "max-w-[46ch] border-l-2 pl-5 lg:mt-8 lg:pl-6"} ${darkText ? "border-crimson" : "border-tan text-white/90"}`}
             >
               {intro}
             </p>
           )}
           {children && (
-            <div className={`mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:gap-4 ${bottomCenter ? "sm:justify-center" : sideBySide ? "xl:mt-6" : ruled ? "" : "lg:mt-10"}`}>{children}</div>
+            <div className={`mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:gap-4 ${bottomCenter ? "sm:justify-center" : sideBySide ? "sm:max-lg:justify-center xl:mt-6" : ruled ? "sm:max-lg:justify-center" : "lg:mt-10"}`}>{children}</div>
           )}
         </div>
       </div>

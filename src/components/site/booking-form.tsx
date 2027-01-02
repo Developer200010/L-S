@@ -2,7 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { ActionForm } from "@/components/ui/action-form";
-import { PersonFields, TextArea } from "@/components/ui/fields";
+import { PersonFields, Star, TextArea } from "@/components/ui/fields";
+import { FieldError } from "@/components/ui/form-errors";
 import { Icon, SERVICE_ICONS, type IconName } from "@/components/ui/icon";
 import { SERVICES, type ServiceId } from "@/lib/site";
 import { formatHour } from "@/lib/time";
@@ -51,7 +52,7 @@ export function BookingForm({ initial, address }: { initial?: ServiceId; address
           confirm
           onReset={() => setTime(undefined)}
         >
-          <Step number={1} title="What do you need?">
+          <Step number={1} title="What do you need?" required>
             <div className="grid gap-3">
               {SERVICES.map((s) => (
                 <label key={s.id} className="choice sm:p-5">
@@ -60,6 +61,7 @@ export function BookingForm({ initial, address }: { initial?: ServiceId; address
                     name="service"
                     value={s.id}
                     required
+                    data-missing="Please choose a service."
                     checked={service === s.id}
                     onChange={() => setService(s.id)}
                   />
@@ -71,9 +73,10 @@ export function BookingForm({ initial, address }: { initial?: ServiceId; address
                 </label>
               ))}
             </div>
+            <FieldError name="service" />
           </Step>
 
-          <Step number={2} title="How long?">
+          <Step number={2} title="How long?" required>
             <div className="grid gap-3 sm:grid-cols-2">
               {[
                 { value: 1, title: "1 hour", detail: "Right for most appointments" },
@@ -100,7 +103,7 @@ export function BookingForm({ initial, address }: { initial?: ServiceId; address
             </div>
           </Step>
 
-          <Step number={3} title="Where should we meet?">
+          <Step number={3} title="Where should we meet?" required>
             <div className="grid gap-3 sm:grid-cols-2">
               {(
                 [
@@ -114,6 +117,7 @@ export function BookingForm({ initial, address }: { initial?: ServiceId; address
                     name="mode"
                     value={option.value}
                     required
+                    data-missing="Please choose where to meet."
                     checked={mode === option.value}
                     onChange={() => setMode(option.value)}
                   />
@@ -125,9 +129,10 @@ export function BookingForm({ initial, address }: { initial?: ServiceId; address
                 </label>
               ))}
             </div>
+            <FieldError name="mode" />
           </Step>
 
-          <Step number={4} title="Pick a date and time">
+          <Step number={4} title="Pick a date and time" required>
             <TimePicker key={hours} hours={hours} onPick={(day, hour) => setTime({ day, hour })} />
           </Step>
 
@@ -152,14 +157,17 @@ export function BookingForm({ initial, address }: { initial?: ServiceId; address
   );
 }
 
-function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
+function Step({ number, title, required, children }: { number: number; title: string; required?: boolean; children: ReactNode }) {
   return (
     <fieldset className="min-w-0">
       <legend className="flex w-full items-center gap-4 border-t border-ink/30 pt-5 pb-5 font-display text-[1.375rem] font-semibold sm:text-3xl lg:gap-6">
         <span className="text-5xl leading-none font-normal text-crimson sm:text-6xl" aria-hidden="true">
           {number}
         </span>
-        {title}
+        <span>
+          {title}
+          {required && <Star />}
+        </span>
       </legend>
       {children}
     </fieldset>

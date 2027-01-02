@@ -49,6 +49,7 @@ export default async function ContactPage() {
             <TextArea
               label="How can we help?"
               name="message"
+              missing="Please enter your message."
               required
               rows={6}
               maxLength={3000}

@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { indexesReady } from "@/server/db/indexes";
 import { Client } from "@/server/models/client";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -15,7 +16,7 @@ export async function findOrCreateClient(details: {
   phone: string;
   source: string;
 }) {
-  await Client.init();
+  await indexesReady(Client);
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const client = await Client.findOneAndUpdate(

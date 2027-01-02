@@ -39,6 +39,11 @@ const paymentSchema = new Schema<IPayment>(
   { timestamps: true },
 );
 
+// The dashboard filters and sorts by these.
+paymentSchema.index({ createdAt: -1 });
+paymentSchema.index({ status: 1, paidAt: 1 });
+paymentSchema.index({ status: 1, createdAt: -1 });
+
 export const Payment: Model<IPayment> =
   mongoose.models.Payment ?? mongoose.model<IPayment>("Payment", paymentSchema);
 
@@ -58,6 +63,9 @@ const documentRequestSchema = new Schema<IDocumentRequest>(
   },
   { timestamps: true },
 );
+
+documentRequestSchema.index({ createdAt: -1 });
+documentRequestSchema.index({ status: 1 });
 
 export const DocumentRequest: Model<IDocumentRequest> =
   mongoose.models.DocumentRequest ??
@@ -109,6 +117,9 @@ const messageSchema = new Schema<IMessage>(
   },
   { timestamps: true },
 );
+
+messageSchema.index({ createdAt: -1 });
+messageSchema.index({ status: 1 });
 
 export const Message: Model<IMessage> =
   mongoose.models.Message ?? mongoose.model<IMessage>("Message", messageSchema);

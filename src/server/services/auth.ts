@@ -2,9 +2,10 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import type { Types } from "mongoose";
 import { promisify } from "node:util";
 import { connectToDatabase } from "@/server/db/mongodb";
-import { Session, User } from "@/server/models/user";
+import { Session, User, type IUser } from "@/server/models/user";
 
 const COOKIE = "ls_session";
 const SESSION_DAYS = 7;
@@ -56,10 +57,17 @@ export const getUser = cache(async () => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   await connectToDatabase();
-  const session = await Session.findOne({ tokenHash: hashToken(token) }).lean();
-  if (!session || session.expiresAt <= new Date()) return null;
-  const user = await User.findById(session.user).lean();
-  return user && { id: user._id.toString(), name: user.name, email: user.email, role: user.role };
+  // The session and its user in one trip to the database, because every dashboard page waits for this.
+  const [user] = await Session.aggregate<Pick<IUser, "name" | "email" | "role"> & { _id: Types.ObjectId }>([
+    { $match: { tokenHash: hashToken(token), expiresAt: { $gt: new Date() } } },
+    { $limit: 1 },
+    { $lookup: { from: User.collection.name, localField: "user", foreignField: "_id", as: "user" } },
+    { $unwind: "$user" },
+    { $replaceRoot: { newRoot: "$user" } },
+    { $project: { name: 1, email: 1, role: 1 } },
+  ]);
+  if (!user) return null;
+  return { id: user._id.toString(), name: user.name, email: user.email, role: user.role };
 });
 
 /** Call at the top of every dashboard page and action. */

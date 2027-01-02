@@ -114,6 +114,11 @@ export const PHOTOS = {
   "tax-deadline": { src: "/images/tax-steps.jpg", alt: "A man at his desk at home going through his paperwork" },
   "tax-checklist": { src: "/images/tax-checklist.jpg", alt: "A man in a shirt and tie filling in forms beside his laptop" },
   "online-payment": { src: "/images/online-payment.jpg", alt: "A woman paying online with her card and laptop" },
+  // "How it works" on the home page, one per step. Not used anywhere else.
+  "step-book": { src: "/images/home-hero-office.jpg", alt: "A smiling man in a shirt and tie writing at his desk in a bright office" },
+  "step-documents": { src: "/images/paperwork.jpg", alt: "Hands passing tax forms across a desk beside a calculator" },
+  "step-review": { src: "/images/couple.jpg", alt: "A couple going over their figures with an adviser" },
+  "step-file": { src: "/images/handshake.jpg", alt: "A smiling man in a suit shaking hands outside an office building" },
   "work-driver": { src: "/images/work-driver.jpg", alt: "A truck driver in a safety vest at the wheel" },
   "work-barber": { src: "/images/work-barber.jpg", alt: "A barber cutting a client's hair in his shop" },
   "work-construction": { src: "/images/work-construction.jpg", alt: "A construction worker in a safety vest holding a hard hat" },
@@ -155,4 +160,4 @@ export const NAV = [
   { href: "/about", label: "About" },
 ];
 
-export const telHref = (phone: string) => `tel:+1${phone.replace(/\D/g, "").slice(-10)}`;
+export { telHref } from "./phone";

@@ -23,5 +23,7 @@ const clientSchema = new Schema<IClient>(
   { timestamps: true },
 );
 
+clientSchema.index({ createdAt: -1 });
+
 export const Client: Model<IClient> =
   mongoose.models.Client ?? mongoose.model<IClient>("Client", clientSchema);

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { InputError, oneOf, person, required, text } from "@/lib/form-data";
+import { checkAll, InputError, oneOf, person, required, text } from "@/lib/form-data";
 import { PAYMENT_METHODS, SERVICE_IDS, SERVICES, serviceName } from "@/lib/site";
 import { formatDateTime } from "@/lib/time";
 import { ClientFile, DocumentRequest, Message, Payment } from "@/server/models/request";
@@ -23,7 +23,7 @@ async function handle(
     await rateLimit(name, 30, 60);
     return await run();
   } catch (error) {
-    if (error instanceof InputError) return { message: error.message };
+    if (error instanceof InputError) return { message: error.message, errors: error.errors };
     console.error(`${name} failed:`, error);
     return { message: "Something went wrong on our side. Please try again or call us." };
   }
@@ -33,15 +33,19 @@ const sourceOf = (data: FormData) => text(data, "source", 80) || "Direct";
 
 export async function submitBooking(_: FormState, data: FormData): Promise<FormState> {
   return handle("booking", data, async () => {
-    const service = oneOf(text(data, "service"), SERVICE_IDS, "a service");
-    const mode = oneOf(text(data, "mode"), ["in-person", "online"] as const, "how to meet");
-    const hour = Number(required(data, "hour", "a time"));
+    const { service, mode, day, hour, details } = checkAll({
+      service: () => oneOf(text(data, "service"), SERVICE_IDS, "a service"),
+      mode: () => oneOf(text(data, "mode"), ["in-person", "online"] as const, "where to meet"),
+      day: () => required(data, "day", "a date"),
+      hour: () => Number(required(data, "hour", "a start time")),
+      details: () => person(data),
+    });
     const booking = await createBooking({
-      ...person(data),
+      ...details,
       service,
       mode,
       hours: text(data, "hours") === "2" ? 2 : 1,
-      day: required(data, "day", "a date"),
+      day,
       hour,
       notes: text(data, "notes", 1000),
       source: sourceOf(data),
@@ -93,12 +97,16 @@ export async function cancelBooking(
 
 export async function submitPayment(_: FormState, data: FormData): Promise<FormState> {
   return handle("payment", data, async () => {
-    const details = { ...person(data), source: sourceOf(data) };
-    const method = oneOf(
-      text(data, "method"),
-      PAYMENT_METHODS.map((m) => m.id),
-      "a payment method",
-    );
+    const { contact, method } = checkAll({
+      contact: () => person(data),
+      method: () =>
+        oneOf(
+          text(data, "method"),
+          PAYMENT_METHODS.map((m) => m.id),
+          "a payment method",
+        ),
+    });
+    const details = { ...contact, source: sourceOf(data) };
     const content = await getContent();
     const client = await findOrCreateClient(details);
     await Payment.create({
@@ -136,8 +144,11 @@ export async function submitPayment(_: FormState, data: FormData): Promise<FormS
 
 export async function submitDocuments(_: FormState, data: FormData): Promise<FormState> {
   return handle("documents", data, async () => {
-    const details = { ...person(data), source: sourceOf(data) };
-    const service = oneOf(text(data, "service"), SERVICE_IDS, "a service");
+    const { contact, service } = checkAll({
+      contact: () => person(data),
+      service: () => oneOf(text(data, "service"), SERVICE_IDS, "a service"),
+    });
+    const details = { ...contact, source: sourceOf(data) };
     const { shareFileUrl, phone } = await getContent();
     // Until the ShareFile link is set, documents are saved in our own database.
     const files = shareFileUrl ? [] : await readClientFiles(data);
@@ -172,9 +183,13 @@ export async function submitDocuments(_: FormState, data: FormData): Promise<For
 
 export async function submitContact(_: FormState, data: FormData): Promise<FormState> {
   return handle("contact", data, async () => {
+    const { contact, message } = checkAll({
+      contact: () => person(data),
+      message: () => required(data, "message", "your message", 3000),
+    });
     await Message.create({
-      ...person(data),
-      message: required(data, "message", "your message", 3000),
+      ...contact,
+      message,
       source: sourceOf(data),
     });
     return { ok: true, title: "Message sent", message: "Yes, your message has been sent. We will be in touch soon." };

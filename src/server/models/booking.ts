@@ -30,7 +30,7 @@ const bookingSchema = new Schema<IBooking>(
     phone: { type: String, required: true },
     service: { type: String, required: true },
     mode: { type: String, enum: ["in-person", "online"], required: true },
-    start: { type: Date, required: true, index: true },
+    start: { type: Date, required: true },
     hours: { type: Number, enum: [1, 2], default: 1 },
     notes: { type: String, default: "" },
     status: { type: String, enum: BOOKING_STATUSES, default: "confirmed" },
@@ -39,6 +39,11 @@ const bookingSchema = new Schema<IBooking>(
   },
   { timestamps: true },
 );
+
+// The dashboard report looks bookings up by the day they were made.
+bookingSchema.index({ createdAt: -1 });
+// The booking lists, in both directions.
+bookingSchema.index({ start: 1, _id: 1 });
 
 export const Booking: Model<IBooking> =
   mongoose.models.Booking ?? mongoose.model<IBooking>("Booking", bookingSchema);

@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { Star } from "@/components/ui/fields";
+import { FieldError, FormErrors } from "@/components/ui/form-errors";
 import { Icon } from "@/components/ui/icon";
 import { ACCEPTED_FILES, MAX_FILES, MAX_TOTAL_BYTES, MAX_TOTAL_MB } from "@/lib/upload-limits";
 
@@ -8,14 +10,16 @@ const sizeOf = (bytes: number) =>
   bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 /** Click or drop to choose documents. Checks number and size before anything is sent. */
-export function FilesField() {
+export function FilesField({ label = "Your documents", optional = false }: { label?: string; optional?: boolean }) {
   const [files, setFiles] = useState<File[]>([]);
   const [problem, setProblem] = useState("");
+  const shown = !!useContext(FormErrors).errors.files;
 
   return (
     <div>
       <span className="label" id="files-label">
-        Your documents
+        {label}
+        {!optional && <Star />}
       </span>
       <div className="relative rounded-md border-2 border-dashed border-tan bg-sand/50 px-5 py-9 text-center transition-colors focus-within:border-crimson hover:border-crimson">
         <Icon name="upload" className="mx-auto size-10 text-crimson" />
@@ -28,10 +32,11 @@ export function FilesField() {
           type="file"
           name="files"
           multiple
-          required
+          required={!optional}
+          data-missing="Please choose at least one file."
           accept={ACCEPTED_FILES}
           aria-labelledby="files-label"
-          aria-describedby="files-hint files-problem"
+          aria-describedby="files-hint files-problem files-error"
           className="absolute inset-0 size-full cursor-pointer opacity-0"
           onChange={(event) => {
             const input = event.currentTarget;
@@ -50,8 +55,9 @@ export function FilesField() {
         />
       </div>
       <p id="files-problem" role="status" className="mt-2 font-semibold text-crimson empty:hidden">
-        {problem}
+        {!shown && problem}
       </p>
+      <FieldError name="files" id="files-error" />
       {files.length > 0 && (
         <ul className="mt-3 divide-y divide-line rounded-md border border-line">
           {files.map((file, i) => (

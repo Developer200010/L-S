@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { HoverLink } from "@/components/admin/hover-link";
+import { LinkIcon } from "@/components/admin/link-icon";
 import { Icon, IconLabel, TERM_ICONS, type IconName } from "@/components/ui/icon";
 import { telHref } from "@/lib/site";
 
@@ -32,9 +34,9 @@ export function PersonCells({
     <>
       <td>
         {id ? (
-          <Link href={`/admin/clients/${id}`} className="link">
+          <HoverLink href={`/admin/clients/${id}`} className="link">
             {name}
-          </Link>
+          </HoverLink>
         ) : (
           <strong>{name}</strong>
         )}
@@ -119,7 +121,7 @@ export function Tabs({
           aria-current={value === current ? "page" : undefined}
           className="flex items-center gap-2 rounded-md border border-line bg-white px-4 py-2 font-semibold hover:border-crimson aria-[current=page]:border-crimson aria-[current=page]:bg-crimson aria-[current=page]:text-white"
         >
-          {TAB_ICONS[value] && <Icon name={TAB_ICONS[value]} className="size-[1.125rem]" />}
+          {TAB_ICONS[value] && <LinkIcon name={TAB_ICONS[value]} className="size-[1.125rem]" />}
           {label}
         </Link>
       ))}
@@ -127,5 +129,4 @@ export function Tabs({
   );
 }
 
-export const dollars = (cents: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
+export { dollars } from "./record-data";

@@ -1,38 +1,43 @@
 import type { Metadata } from "next";
-import { PageTitle, PERSON_COLUMNS, PersonCells, Table } from "@/components/admin/parts";
-import { StatusForm } from "@/components/admin/status-form";
-import { MESSAGE_LABELS } from "@/lib/statuses";
-import { formatDate } from "@/lib/time";
-import { updateMessageStatus } from "@/server/actions/admin";
+import { Suspense } from "react";
+import { Pagination } from "@/components/admin/pagination";
+import { PageTitle } from "@/components/admin/parts";
+import { messageData } from "@/components/admin/record-data";
+import { MessagesTable } from "@/components/admin/record-tables";
+import { AddMessage } from "@/components/admin/records";
+import { TableSkeleton } from "@/components/admin/skeleton";
+import { loadPage, PER_PAGE } from "@/lib/paging";
 import { Message } from "@/server/models/request";
 import { requireUser } from "@/server/services/auth";
 
 export const metadata: Metadata = { title: "Messages" };
 
-export default async function MessagesPage() {
+export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   await requireUser();
-  const messages = await Message.find().sort({ createdAt: -1 }).limit(200).lean();
+  const { page } = await searchParams;
   return (
     <>
-      <PageTitle icon="message" title="Messages" />
-      <Table head={["Date", ...PERSON_COLUMNS, "Message", "Status"]} empty="No messages yet.">
-        {messages.map((m) => (
-          <tr key={m._id.toString()}>
-            <td>{formatDate(m.createdAt)}</td>
-            <PersonCells name={m.name} email={m.email} phone={m.phone} />
-            <td className="max-w-lg min-w-72 break-words whitespace-pre-line">{m.message}</td>
-            <td>
-              <StatusForm
-                action={updateMessageStatus}
-                id={m._id.toString()}
-                status={m.status}
-                options={MESSAGE_LABELS}
-                label={`Status for the message from ${m.name}`}
-              />
-            </td>
-          </tr>
-        ))}
-      </Table>
+      <PageTitle icon="message" title="Messages">
+        <AddMessage />
+      </PageTitle>
+      {/* The key shows the loading rows again on every switch between pages. */}
+      <Suspense key={page} fallback={<TableSkeleton />}>
+        <MessageList page={page} />
+      </Suspense>
+    </>
+  );
+}
+
+async function MessageList({ page }: { page?: string }) {
+  const { paging, rows: messages } = await loadPage(
+    page,
+    () => Message.countDocuments(),
+    (skip) => Message.find().sort({ createdAt: -1 }).skip(skip).limit(PER_PAGE).lean(),
+  );
+  return (
+    <>
+      <MessagesTable list={`messages:all:${paging.page}`} rows={messages.map(messageData)} />
+      <Pagination href="/admin/messages" paging={paging} />
     </>
   );
 }

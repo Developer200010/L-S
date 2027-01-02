@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Icon, type IconName } from "@/components/ui/icon";
+import { LinkIcon } from "@/components/admin/link-icon";
+import type { IconName } from "@/components/ui/icon";
 
 type Item = { href: string; label: string; icon: IconName };
 
@@ -43,7 +44,7 @@ export function BottomNav({ admin }: { admin?: boolean }) {
               aria-current={isCurrent(item.href) ? "page" : undefined}
               className="group flex flex-col items-center gap-1 rounded-xl py-2 text-[0.8125rem] leading-snug font-semibold whitespace-nowrap transition-colors aria-[current=page]:bg-crimson"
             >
-              <Icon name={item.icon} className="size-6 text-tan group-aria-[current=page]:text-white" />
+              <LinkIcon name={item.icon} className="size-6 text-tan group-aria-[current=page]:text-white" />
               {item.label}
             </Link>
           </li>

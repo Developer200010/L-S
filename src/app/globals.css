@@ -77,6 +77,14 @@
   .input {
     @apply block min-h-12 w-full rounded-md border border-slate/60 bg-white px-3.5 py-2.5 text-base text-ink transition focus:border-crimson;
   }
+  /* Browsers tint saved details blue. This keeps the field white. */
+  .input:autofill {
+    box-shadow: inset 0 0 0 100px white;
+    -webkit-text-fill-color: var(--color-ink);
+  }
+  .input[aria-invalid="true"] {
+    @apply border-crimson ring-1 ring-crimson;
+  }
   .choice {
     @apply flex cursor-pointer items-start gap-3 rounded-md border border-line bg-white p-4 transition hover:border-crimson has-checked:border-crimson has-checked:bg-sand;
   }
@@ -112,7 +120,24 @@
   }
 }
 
+/* A band of light that sweeps across gray loading shapes. */
+.shine {
+  position: relative;
+  overflow: hidden;
+}
+.shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.95) 50%, transparent 65%);
+  transform: translateX(-100%);
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .shine::after {
+    animation: shine 1.6s ease-in-out infinite;
+  }
+
   /* Page openings: the text rises in order while the photo settles. */
   .hero-copy > * {
     animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -217,88 +242,130 @@
   }
 }
 
-/* "How it works". --lap counts from icon 0 to icon 3; each line, arrow and icon works out its own state from it.
-   The starting values show the finished timeline, which is what people who reduce motion see. */
+/* "How it works". --lap counts from step 0 to step 3 as the page is scrolled, and on to 4 as the line runs off the end.
+   Steps and dot sit on the curve drawn in steps.tsx: at --p (0 to 1) along it, they are 4p(1 - p) to the side.
+   It runs across the screen, and down it on large screens. */
 @property --lap {
   syntax: "<number>";
   inherits: true;
-  initial-value: 3;
+  initial-value: 0;
 }
-@property --lap-fade {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 1;
+.story {
+  --rail-y: 1rem;
+  --rail-h: 3rem;
+  --circle: 2.75rem;
+  /* Smooths out the jumps of a mouse wheel. */
+  transition: --lap 0.25s ease-out;
 }
-.step {
-  /* How far the arrow has come along the line after this icon, 0 to 1. */
-  --along: clamp(0, var(--lap) - var(--i), 1);
-  --lit: calc(clamp(0, (var(--lap) - var(--i) + 0.15) * 7, 1) * var(--lap-fade));
+.story-stage {
+  position: relative;
+  height: 38rem;
+  overflow: clip;
 }
-.step-icon {
-  color: color-mix(in srgb, var(--color-tan) calc(var(--lit) * 100%), rgb(255 255 255 / 0.45));
-  transform: scale(calc(1 + var(--lit) * 0.12));
-  transition: scale 0.3s;
+/* Held in view between the sticky header and the phone menu bar. Screens too short for that just scroll past. */
+@media (min-height: 32rem) {
+  .story {
+    height: 340svh;
+  }
+  .story-stage {
+    position: sticky;
+    top: 4.5rem;
+    height: calc(100svh - 9.25rem - env(safe-area-inset-bottom));
+  }
 }
-.step:hover .step-icon {
-  color: white;
-  scale: 1.15;
-}
-.step-line {
-  opacity: var(--lap-fade);
-  transform: scaleY(var(--along));
-}
-.step-arrow {
-  /* Hidden at both ends, so it shows only on the way between two icons. */
-  opacity: clamp(0, min(var(--along), 1 - var(--along)) * 10, 1);
-  transform: translateY(calc(var(--along) * 100%));
+@media (min-width: 40rem) {
+  .story {
+    --circle: 3.5rem;
+  }
 }
 @media (min-width: 64rem) {
-  .step-line {
-    transform: scaleX(var(--along));
-  }
-  .step-arrow {
-    transform: translateX(calc(var(--along) * 100%));
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .steps {
-    animation: step-lap 9s ease-in-out infinite;
+  .story {
+    --rail-x: 50vw;
+    --rail-w: 12vw;
+    --circle: 5rem;
   }
 }
-
-/* Pauses briefly at each icon, holds at the last one, then fades to start again. */
-@keyframes step-lap {
-  0% {
-    --lap: -0.2;
+@media (min-width: 64rem) and (min-height: 32rem) {
+  .story {
+    height: 380svh;
   }
-  5%,
-  10% {
-    --lap: 0;
+  .story-stage {
+    top: 3.5rem;
+    height: calc(100svh - 3.5rem);
   }
-  28%,
-  33% {
-    --lap: 1;
+}
+.story-lines {
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+.story-rail {
+  --p: min(0.14 + var(--lap) * 0.24, 1);
+  inset: var(--rail-y) 0 auto;
+  height: var(--rail-h);
+}
+.story-progress {
+  clip-path: inset(-1rem calc((1 - var(--p)) * 100%) -1rem 0);
+}
+.story-dot {
+  top: calc(400% * var(--p) * (1 - var(--p)));
+  left: calc(var(--p) * 100%);
+}
+.story-step {
+  --p: calc(0.14 + var(--i) * 0.24);
+  top: calc(var(--rail-y) + var(--rail-h) * 4 * var(--p) * (1 - var(--p)) - var(--circle) / 2);
+  left: calc(var(--p) * 100%);
+}
+@media (min-width: 64rem) {
+  .story-lines {
+    mask-image: linear-gradient(transparent, black 12%, black 88%, transparent);
   }
-  51%,
-  56% {
-    --lap: 2;
+  .story-rail {
+    inset: 0 auto 0 var(--rail-x);
+    width: var(--rail-w);
+    height: auto;
   }
-  74%,
-  100% {
-    --lap: 3;
+  .story-progress {
+    clip-path: inset(0 -1rem calc((1 - var(--p)) * 100%) -1rem);
   }
-  0%,
-  90% {
-    --lap-fade: 1;
+  .story-dot {
+    top: calc(var(--p) * 100%);
+    left: calc(400% * var(--p) * (1 - var(--p)));
   }
-  100% {
-    --lap-fade: 0;
+  .story-step {
+    top: calc(var(--p) * 100%);
+    left: calc(var(--rail-x) + var(--rail-w) * 4 * var(--p) * (1 - var(--p)) - var(--circle) / 2);
   }
+}
+.story-circle {
+  width: var(--circle);
+  height: var(--circle);
+}
+/* Each photo opens upward over the one before it, and closes again when scrolling back. */
+.story-photo {
+  clip-path: inset(0);
+  transition: clip-path 0.9s cubic-bezier(0.65, 0, 0.2, 1);
+}
+.story-photo[data-state="next"] {
+  clip-path: inset(100% 0 0 0);
+}
+.story-photo img {
+  transition: transform 1.2s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.story-photo[data-state="next"] img {
+  transform: translateY(12%) scale(1.25);
+}
+.story-photo[data-state="past"] img {
+  transform: translateY(-5%) scale(1.1);
 }
 
 @keyframes grow {
   from {
     transform: scaleY(0);
+  }
+}
+
+@keyframes shine {
+  to {
+    transform: translateX(100%);
   }
 }
 

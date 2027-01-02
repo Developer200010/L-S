@@ -32,10 +32,10 @@ export default async function ReportsPage({
   const range = { $gte: easternToDate(`${month}-01`, 0), $lt: easternToDate(`${next}-01`, 0) };
 
   const [bookings, paid, documents, messages] = await Promise.all([
-    Booking.find({ createdAt: range }).lean(),
-    Payment.find({ status: "paid", paidAt: range }).lean(),
-    DocumentRequest.find({ createdAt: range }).lean(),
-    Message.find({ createdAt: range }).lean(),
+    Booking.find({ createdAt: range }).select("source service").lean(),
+    Payment.find({ status: "paid", paidAt: range }).select("amountCents").lean(),
+    DocumentRequest.find({ createdAt: range }).select("source").lean(),
+    Message.find({ createdAt: range }).select("source").lean(),
   ]);
   const sources = tally([...bookings, ...documents, ...messages].map((item) => item.source));
   const services = tally(bookings.map((b) => serviceName(b.service)));
